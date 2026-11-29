@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { auth } from "@/lib/auth";
 import { daysSince, listApplicationsByStatus } from "@/lib/applications";
 import { Board, type CardData } from "@/components/board";
 import { AddApplicationForm } from "@/components/add-application-form";

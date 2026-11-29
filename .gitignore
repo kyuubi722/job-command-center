@@ -41,7 +41,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-/generated/prisma
+/src/generated/prisma
 
 # raw email exports and eval output (may contain private data)
 /fixtures/emails/raw/

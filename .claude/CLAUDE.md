@@ -8,9 +8,9 @@ The developer is learning and builds this phase by phase. Explain the *why* behi
 
 ## Stack
 
-- Next.js 16, App Router, code in `app/` at the root (no `src/`); import alias `@/*` maps to the project root. Next.js 16 differs from older versions: check `node_modules/next/dist/docs/` before relying on remembered APIs.
+- Next.js 16, App Router, all app code under `src/` (`src/app/`); import alias `@/*` maps to `src/*`. Next.js 16 differs from older versions: check `node_modules/next/dist/docs/` before relying on remembered APIs.
 - Postgres 16 in Docker (`docker-compose.yml`, named volume `pgdata`).
-- Prisma 7.10.1, with `prisma` and `@prisma/client` pinned to that exact version. The client is generated into `generated/prisma` (git-ignored) and imported from `@/generated/prisma/client`. At runtime it connects through `@prisma/adapter-pg`; the CLI reads `DATABASE_URL` via `prisma7.config.ts`.
+- Prisma 7.10.1, with `prisma` and `@prisma/client` pinned to that exact version. The client is generated into `src/generated/prisma` (git-ignored) and imported from `@/generated/prisma/client`. At runtime it connects through `@prisma/adapter-pg`; the CLI reads `DATABASE_URL` via `prisma7.config.ts`.
 - Auth.js v5 (`next-auth@beta`) with Google and `@auth/prisma-adapter`.
 - `googleapis` for Gmail and Calendar; `@anthropic-ai/sdk` for Claude.
 - Deploy target: Railway, reachable only over the developer's VPN.
@@ -19,19 +19,19 @@ The developer is learning and builds this phase by phase. Explain the *why* behi
 
 | Path | Holds |
 |---|---|
-| `app/` | Pages, layouts and route handlers |
-| `app/page.tsx`, `app/applications/[id]/` | Kanban board and application detail page |
-| `app/actions.ts` | Server actions; each checks `auth()` and scopes by user id |
-| `app/api/auth/`, `app/signin/` | Auth.js routes and the sign-in page |
-| `app/api/sync/route.ts` | `POST`: sync Gmail for the session user, or for every user with `Authorization: Bearer $CRON_SECRET` |
-| `auth.ts` | Auth.js config: Google, database sessions, `ALLOWED_EMAILS` allowlist, token updates on re-sign-in |
-| `proxy.ts` | Route protection (Next 16 proxy, Node runtime) |
-| `lib/prisma.ts` | Shared Prisma client (pg adapter) |
-| `lib/google.ts` | `getGoogleAuth(userId)`: authorized Google client, refreshes and persists tokens |
-| `lib/gmail/` | Prefilter, sanitizer (with tests), MIME fetch, `syncUser` |
-| `lib/applications.ts` | Dashboard queries and mutations, all filtered by user id |
-| `components/` | Board, header, sync button, forms |
-| `scripts/seed-demo.ts` | Demo data for a signed-in user (`npm run seed:demo -- you@example.com`) |
+| `src/app/` | Pages, layouts and route handlers |
+| `src/app/page.tsx`, `src/app/applications/[id]/` | Kanban board and application detail page |
+| `src/app/actions.ts` | Server actions; each checks `auth()` and scopes by user id |
+| `src/app/api/auth/`, `src/app/signin/` | Auth.js routes and the sign-in page |
+| `src/app/api/sync/route.ts` | `POST`: sync Gmail for the session user, or for every user with `Authorization: Bearer $CRON_SECRET` |
+| `src/lib/auth.ts` | Auth.js config: Google, database sessions, `ALLOWED_EMAILS` allowlist, token updates on re-sign-in |
+| `src/proxy.ts` | Route protection (Next 16 proxy, Node runtime) |
+| `src/lib/prisma.ts` | Shared Prisma client (pg adapter) |
+| `src/lib/google.ts` | `getGoogleAuth(userId)`: authorized Google client, refreshes and persists tokens |
+| `src/lib/gmail/` | Prefilter, sanitizer (with tests), MIME fetch, `syncUser` |
+| `src/lib/applications.ts` | Dashboard queries and mutations, all filtered by user id |
+| `src/components/` | Board, header, sync button, forms |
+| `prisma/seed-demo.ts` | Demo data for a signed-in user (`npm run seed:demo -- you@example.com`) |
 | `docs/google-oauth-setup.md` | Google Cloud Console steps for Phase 4 |
 | `prisma/schema.prisma` | Data model: Auth.js tables, `Application`, `EmailEvent`, `InboxMessage` (ingest queue), `SyncState` |
 | `prisma/migrations/` | Applied migrations, committed; history, never edited |
@@ -85,10 +85,11 @@ Newest last. One line each: the decision, then why.
 - 2026-11-29: Prisma pinned to 7.10.1 exactly, because npm's `latest` for `prisma` points at an 8.0 pre-release while `@prisma/client` is on 7.10.1, and the two must match.
 - 2026-11-29: Store Google tokens server-side (Auth.js `Account` table), because the background sync needs offline Gmail access.
 - 2026-11-29: Single-owner app: Auth.js `signIn` allows only `ALLOWED_EMAILS`, on top of the VPN.
-- 2026-11-29: Route protection in `proxy.ts`, because Next 16's proxy runs on Node and can read database sessions; edge middleware can't.
+- 2026-11-29: Route protection in `src/proxy.ts`, because Next 16's proxy runs on Node and can read database sessions; edge middleware can't.
 - 2026-11-29: Sync writes to an `InboxMessage` queue instead of straight to `Application`, so fetching stays cheap and classification can be re-run or evaluated separately.
 - 2026-11-29: Sanitizer parses HTML with `htmlparser2`, because removing text hidden by inline styles (prompt-injection defense) needs the element tree, which `html-to-text` doesn't expose.
 - 2026-11-29: `Application.statusManuallySet` marks hand-made status changes; classification must skip those rows.
+- 2026-11-29: App code under `src/`, so the root holds only tooling config and top-level folders.
 
 ## Gotchas
 
@@ -99,7 +100,7 @@ Newest last. One line each: the decision, then why.
 - Google's "Testing" publishing status expires refresh tokens after 7 days; sync then returns 409 `{ reauth: true }`.
 - Vitest is on 3.x: 5.x fails its peer check against `@types/node@20`.
 - `domhandler` is a direct dependency, because npm didn't hoist it and TypeScript couldn't resolve it from `htmlparser2`.
-- Node's `--experimental-strip-types` can't import the generated Prisma client (extensionless imports), so `scripts/seed-demo.ts` uses `pg` directly.
+- Node's `--experimental-strip-types` can't import the generated Prisma client (extensionless imports), so `prisma/seed-demo.ts` uses `pg` directly.
 - `next.config.ts` has `cacheComponents: true`: read the session, `searchParams` and other request data inside `<Suspense>`, and don't export route segment config (`runtime`, `dynamic`); `npm run build` fails on both, while `npm run dev` doesn't catch them.
 - `PageProps`/`LayoutProps` are global types Next generates into `.next/types`; after deleting `.next`, `tsc` fails until `npx next typegen` (or `npm run dev`/`build`) recreates them.
 - Editing notes on a `[demo]` row drops the tag, so re-seeding won't remove that row.

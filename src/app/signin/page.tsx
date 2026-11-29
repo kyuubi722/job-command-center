@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { signIn } from "@/auth";
+import { signIn } from "@/lib/auth";
 
 type SearchParams = Promise<{ error?: string }>;
 

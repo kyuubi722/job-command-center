@@ -1,4 +1,4 @@
-// Usage: node --env-file=.env --experimental-strip-types scripts/seed-demo.ts you@example.com
+// Usage: node --env-file=.env --experimental-strip-types prisma/seed-demo.ts you@example.com
 // Inserts demo applications for an existing user. Re-running replaces only rows tagged "[demo]".
 import { randomUUID } from "node:crypto";
 import pg from "pg";
@@ -30,7 +30,7 @@ const DEMO: Demo[] = [
 
 const email = process.argv[2];
 if (!email) {
-  console.error("Usage: node --env-file=.env --experimental-strip-types scripts/seed-demo.ts <user-email>");
+  console.error("Usage: node --env-file=.env --experimental-strip-types prisma/seed-demo.ts <user-email>");
   process.exit(1);
 }
 if (!process.env.DATABASE_URL) {

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { auth } from "@/lib/auth";
 import { getApplication } from "@/lib/applications";
 import { NotesForm } from "@/components/notes-form";
 import { DeleteButton } from "@/components/delete-button";

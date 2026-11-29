@@ -12,7 +12,7 @@ Run at the end of each build phase, before committing. The user commits; you che
 
 1. **List the changes:** `git status --short`, then read `git diff` and every untracked file that would be committed.
 2. **Scan for secrets** in everything from step 1. Flag:
-   - any `.env*` file, or anything under `generated/`, `node_modules/`, `.next/`, `fixtures/emails/raw/`, `eval-results/`;
+   - any `.env*` file, or anything under `src/generated/`, `node_modules/`, `.next/`, `fixtures/emails/raw/`, `eval-results/`;
    - values shaped like `sk-ant-…` (Anthropic key), `GOCSPX-…` (Google client secret), `ya29.…` (Google access token), `1//…` (Google refresh token), `-----BEGIN … PRIVATE KEY-----`, or a `postgresql://` URL with a password other than the local `devpassword`;
    - real names or addresses in `fixtures/emails/*.json`.
    A finding blocks the commit until the user resolves it.

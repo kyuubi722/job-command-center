@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { GoogleReauthRequiredError } from "@/lib/google";
 import { syncUser, type SyncResult } from "@/lib/gmail/sync";
