@@ -11,6 +11,31 @@ I built it because tracking dozens of applications across email threads and a sp
 3. **Classify** *(in progress)*. Each stored email goes to Claude in one Messages API call with structured outputs, which returns the company, role and status.
 4. **Track.** The dashboard shows applications by status. Drag a card to correct it; a status set by hand is never overwritten by the classifier.
 
+## How emails are filtered
+
+An inbox holds thousands of emails and only a few dozen are about applications. Each stage below is cheaper than the next, so the expensive one only sees what the cheap ones couldn't rule out.
+
+**1. Gmail search (on Google's side, nearly free).** Sync asks Gmail only for emails from the last 90 days, outside chats, spam and trash, that match at least one of:
+- a sender on a recruiting platform's domain (Greenhouse, Lever, Workday, Ashby, SmartRecruiters, Workable, iCIMS, Jobvite, Teamtailor, Recruitee, BambooHR, Personio);
+- `jobs-noreply@linkedin.com`, which sends LinkedIn's application confirmations (the rest of LinkedIn's mail is alerts and social noise);
+- a job phrase in the subject, such as "thank you for applying", "your application", "interview", "assessment", "offer", "unfortunately" or "not moving forward", skipping the Promotions and Social tabs so marketing mail with "offer" in it doesn't match.
+
+**2. Rules on each email (on our server, free).** In order, first match wins:
+1. Drop alert and newsletter senders (`jobalerts-noreply`, `newsletter`, `digest`…).
+2. Drop digest-style subjects ("12 new jobs for you", "recommended jobs", "who viewed your profile"…).
+3. Keep anything from a recruiting-platform domain.
+4. From LinkedIn, keep only subjects about an application ("your application", "application sent", "applied"); drop the rest.
+5. Keep if a job phrase appears in the subject or the preview text.
+6. Otherwise drop.
+
+Kept emails are cleaned (see below) and stored in `InboxMessage` with a `matchReason` such as `ats-domain:greenhouse.io` or `phrase:interview`, so every decision can be traced.
+
+**3. Claude (paid per email, in progress).** The rules are deliberately a loose net: "offer" or "next steps" also appear in shop and delivery emails, and they can't tell those apart. Claude reads each stored email and either marks it as unrelated to a job application, or returns the company, role and status.
+
+Sync stays within Gmail's per-user rate limit: it fetches three messages at a time at a paced rate, retries with growing waits when Gmail asks it to slow down, and saves every 50 messages, so an interrupted sync resumes where it stopped.
+
+Known gaps: a recruiter writing from their company address with a subject like "Re: Backend Engineer role" matches neither a platform domain nor a phrase, so it's missed; adding senders and phrases from real misses is how the rules improve.
+
 ## Design choices
 
 - **AI only where rules can't do the job.** Cleaning email (HTML to text, removing quoted replies, signatures and hidden text, capping length) is ordinary TypeScript with unit tests. Claude is used for the one step that needs judgment: reading an email and deciding what it means for the application.
