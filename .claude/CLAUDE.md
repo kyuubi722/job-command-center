@@ -26,4 +26,5 @@ docker compose up -d                 # Start Postgres; wait for "healthy"
 npm run dev                          # Start dev server (http://localhost:3000)
 npm test                             # Run unit/integration tests (required after every change)
 npm run build                        # Typecheck and verify production Next.js build
-npx prisma migrate dev --config prisma7.config.ts && npx prisma generate --config prisma7.config.ts```
+npx prisma migrate dev --config prisma7.config.ts && npx prisma generate --config prisma7.config.ts
+```
