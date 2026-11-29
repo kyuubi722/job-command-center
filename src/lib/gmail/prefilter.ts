@@ -54,7 +54,10 @@ const JOB_EXCLUDED_SENDER = /(^|[<\s@.])(jobalerts-noreply|jobs-listings|jobaler
 export function buildGmailQuery({ sinceDays }: { sinceDays: number }): string {
   const domains = ATS_DOMAINS.map((d) => `from:${d}`).join(" OR ");
   const phrases = JOB_PHRASES.map((p) => (p.includes(" ") ? `"${p}"` : p)).join(" OR ");
-  return `newer_than:${Math.max(1, Math.floor(sinceDays))}d -in:chats -in:spam -in:trash (${domains} OR from:linkedin.com OR subject:(${phrases}))`;
+  // LinkedIn: only the address that sends application confirmations, not its alerts and social mail.
+  // Subject-phrase matches skip the Promotions/Social tabs, so "offer" or "interview" in marketing mail
+  // doesn't match; mail from ATS domains is kept wherever Gmail filed it.
+  return `newer_than:${Math.max(1, Math.floor(sinceDays))}d -in:chats -in:spam -in:trash (${domains} OR from:jobs-noreply@linkedin.com OR (subject:(${phrases}) -category:promotions -category:social))`;
 }
 
 function senderDomain(from: string): string {

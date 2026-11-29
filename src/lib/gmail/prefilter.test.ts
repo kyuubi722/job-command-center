@@ -28,5 +28,7 @@ describe("matchJobEmail", () => {
     const q = buildGmailQuery({ sinceDays: 90 });
     expect(q).toContain("newer_than:90d");
     expect(q).toContain("from:greenhouse.io");
+    expect(q).toContain("from:jobs-noreply@linkedin.com");
+    expect(q).not.toMatch(/from:linkedin\.com/);
   });
 });

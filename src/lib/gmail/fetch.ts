@@ -66,17 +66,81 @@ export function parseMessage(msg: gmail_v1.Schema$Message): ParsedMessage | null
   };
 }
 
+export type Sleep = (ms: number) => Promise<void>;
+const realSleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+type ApiError = {
+  code?: number | string;
+  status?: number;
+  message?: string;
+  errors?: { reason?: string }[];
+  response?: { status?: number; headers?: Headers | Record<string, string> };
+};
+
+const RATE_LIMIT_REASONS = new Set(["rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"]);
+
+/** True for Gmail's "slow down" answers: HTTP 429, or 403 with a rate-limit reason. */
+export function isRateLimitError(err: unknown): boolean {
+  const e = (err ?? {}) as ApiError;
+  const status = Number(e.code ?? e.status ?? e.response?.status);
+  if (status === 429) return true;
+  if (status !== 403) return false;
+  return (
+    (e.errors ?? []).some((x) => x.reason !== undefined && RATE_LIMIT_REASONS.has(x.reason)) ||
+    /rate limit|quota exceeded/i.test(e.message ?? "")
+  );
+}
+
+function retryAfterMs(err: unknown): number | null {
+  const headers = (err as ApiError).response?.headers;
+  if (!headers) return null;
+  const raw = typeof (headers as Headers).get === "function"
+    ? (headers as Headers).get("retry-after")
+    : (headers as Record<string, string>)["retry-after"];
+  const seconds = Number(raw);
+  return raw && Number.isFinite(seconds) ? seconds * 1000 : null;
+}
+
+export type RetryOptions = { retries?: number; baseMs?: number; maxMs?: number; sleep?: Sleep };
+
+/** Run `fn`, waiting and retrying with exponential backoff when Gmail rate-limits us. Other errors throw at once. */
+export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions = {}): Promise<T> {
+  const { retries = 6, baseMs = 1000, maxMs = 60_000, sleep = realSleep } = opts;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt >= retries || !isRateLimitError(err)) throw err;
+      const wait = retryAfterMs(err) ?? Math.min(maxMs, baseMs * 2 ** attempt);
+      await sleep(wait + Math.floor(Math.random() * 250)); // jitter so parallel workers don't retry in lockstep
+    }
+  }
+}
+
+/** Spaces out calls so they start at least `minIntervalMs` apart, shared across concurrent workers. */
+export function createPacer(minIntervalMs: number, sleep: Sleep = realSleep): () => Promise<void> {
+  let nextAt = 0;
+  return async () => {
+    const now = Date.now();
+    const at = Math.max(now, nextAt);
+    nextAt = at + minIntervalMs;
+    if (at > now) await sleep(at - now);
+  };
+}
+
 /** List message ids matching a Gmail query, paginating up to `cap`. */
 export async function listMessageIds(gmail: gmail_v1.Gmail, q: string, cap: number): Promise<string[]> {
   const ids: string[] = [];
   let pageToken: string | undefined;
   do {
-    const res = await gmail.users.messages.list({
-      userId: "me",
-      q,
-      maxResults: Math.min(100, cap - ids.length),
-      pageToken,
-    });
+    const res = await withRetry(() =>
+      gmail.users.messages.list({
+        userId: "me",
+        q,
+        maxResults: Math.min(100, cap - ids.length),
+        pageToken,
+      }),
+    );
     for (const m of res.data.messages ?? []) if (m.id) ids.push(m.id);
     pageToken = res.data.nextPageToken ?? undefined;
   } while (pageToken && ids.length < cap);
@@ -93,13 +157,15 @@ export async function listAddedSince(
   let pageToken: string | undefined;
   let historyId: string | null = null;
   do {
-    const res = await gmail.users.history.list({
-      userId: "me",
-      startHistoryId,
-      historyTypes: ["messageAdded"],
-      pageToken,
-      maxResults: 500,
-    });
+    const res = await withRetry(() =>
+      gmail.users.history.list({
+        userId: "me",
+        startHistoryId,
+        historyTypes: ["messageAdded"],
+        pageToken,
+        maxResults: 500,
+      }),
+    );
     historyId = res.data.historyId ?? historyId;
     for (const h of res.data.history ?? [])
       for (const a of h.messagesAdded ?? []) if (a.message?.id) ids.add(a.message.id);
@@ -109,19 +175,28 @@ export async function listAddedSince(
 }
 
 export async function getProfileHistoryId(gmail: gmail_v1.Gmail): Promise<string | null> {
-  const res = await gmail.users.getProfile({ userId: "me" });
+  const res = await withRetry(() => gmail.users.getProfile({ userId: "me" }));
   return res.data.historyId ?? null;
 }
 
-/** Fetch full messages with small concurrency. Messages that 404 (deleted) are skipped. */
-export async function fetchMessages(gmail: gmail_v1.Gmail, ids: string[], concurrency = 5): Promise<ParsedMessage[]> {
+export type FetchOptions = { concurrency?: number; pace?: () => Promise<void>; retry?: RetryOptions };
+
+/** Fetch full messages with small concurrency, paced and retried. Messages that 404 (deleted) are skipped. */
+export async function fetchMessages(
+  gmail: gmail_v1.Gmail,
+  ids: string[],
+  { concurrency = 3, pace, retry }: FetchOptions = {},
+): Promise<ParsedMessage[]> {
   const results: (ParsedMessage | null)[] = new Array(ids.length).fill(null);
   let next = 0;
   const worker = async () => {
     while (next < ids.length) {
       const i = next++;
       try {
-        const res = await gmail.users.messages.get({ userId: "me", id: ids[i], format: "full" });
+        const res = await withRetry(async () => {
+          await pace?.();
+          return gmail.users.messages.get({ userId: "me", id: ids[i], format: "full" });
+        }, retry);
         results[i] = parseMessage(res.data);
       } catch (err) {
         if ((err as { code?: number }).code === 404) continue;
