@@ -101,6 +101,7 @@ Newest last. One line each: the decision, then why.
 - `domhandler` is a direct dependency, because npm didn't hoist it and TypeScript couldn't resolve it from `htmlparser2`.
 - Node's `--experimental-strip-types` can't import the generated Prisma client (extensionless imports), so `scripts/seed-demo.ts` uses `pg` directly.
 - `next.config.ts` has `cacheComponents: true`: read the session, `searchParams` and other request data inside `<Suspense>`, and don't export route segment config (`runtime`, `dynamic`); `npm run build` fails on both, while `npm run dev` doesn't catch them.
+- `PageProps`/`LayoutProps` are global types Next generates into `.next/types`; after deleting `.next`, `tsc` fails until `npx next typegen` (or `npm run dev`/`build`) recreates them.
 - Editing notes on a `[demo]` row drops the tag, so re-seeding won't remove that row.
 
 ## Keeping this file current
