@@ -1,69 +1,74 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { daysSince, listApplicationsByStatus } from "@/lib/applications";
+import { Board, type CardData } from "@/components/board";
+import { AddApplicationForm } from "@/components/add-application-form";
+import { STATUS_ORDER } from "@/components/status";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <Suspense fallback={<p className="text-sm text-zinc-500">Loading applications...</p>}>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+async function Dashboard() {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) redirect("/signin");
+
+  const grouped = await listApplicationsByStatus(userId);
+  const cards: CardData[] = STATUS_ORDER.flatMap((s) => grouped[s]).map((a) => {
+    const last = a.lastEventAt ?? a.appliedAt ?? a.createdAt;
+    return {
+      id: a.id,
+      company: a.company,
+      role: a.role,
+      status: a.status,
+      manual: a.statusManuallySet,
+      daysSince: daysSince(last),
+    };
+  });
+
+  const total = cards.length;
+  const count = (s: string) => cards.filter((c) => c.status === s).length;
+  const active = count("APPLIED") + count("SCREENING") + count("INTERVIEW");
+  const responded = cards.filter((c) => c.status !== "APPLIED").length;
+  const rate = total ? `${Math.round((responded / total) * 100)}%` : "-";
+
+  const stats = [
+    ["Total", total],
+    ["Active", active],
+    ["Interviews", count("INTERVIEW")],
+    ["Offers", count("OFFER")],
+    ["Response rate", rate],
+  ] as const;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {stats.map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+            <dt className="text-xs uppercase tracking-wide text-zinc-500">{label}</dt>
+            <dd className="text-2xl font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {total === 0 && (
+        <section className="rounded-lg border border-dashed border-zinc-300 p-6 dark:border-zinc-700">
+          <h2 className="font-semibold">No applications yet</h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            Applications appear here after you sync Gmail: use the Sync Gmail button above. If you
+            applied somewhere that never sent an email, add it by hand.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        </section>
+      )}
+
+      <AddApplicationForm />
+      <Board cards={cards} />
     </div>
   );
 }

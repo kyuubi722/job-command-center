@@ -36,14 +36,16 @@ model Session {
 }
 
 model User {
-  id            String        @id @default(cuid())
+  id            String         @id @default(cuid())
   name          String?
-  email         String?       @unique
+  email         String?        @unique
   emailVerified DateTime?
   image         String?
   accounts      Account[]
   sessions      Session[]
   applications  Application[]
+  inboxMessages InboxMessage[]
+  syncState     SyncState?
 }
 
 model VerificationToken {
@@ -66,18 +68,19 @@ enum ApplicationStatus {
 }
 
 model Application {
-  id          String            @id @default(cuid())
-  userId      String
-  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  company     String
-  role        String
-  status      ApplicationStatus @default(APPLIED)
-  appliedAt   DateTime?
-  lastEventAt DateTime?
-  notes       String?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-  emailEvents EmailEvent[]
+  id                String            @id @default(cuid())
+  userId            String
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company           String
+  role              String
+  status            ApplicationStatus @default(APPLIED)
+  appliedAt         DateTime?
+  lastEventAt       DateTime?
+  notes             String?
+  statusManuallySet Boolean           @default(false)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  emailEvents       EmailEvent[]
 
   @@index([userId, status])
 }
@@ -95,4 +98,34 @@ model EmailEvent {
   createdAt        DateTime          @default(now())
 
   @@index([applicationId, receivedAt])
+}
+
+// --- Gmail ingest queue: sanitized candidate emails awaiting classification ---
+
+model InboxMessage {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gmailMessageId String    @unique
+  threadId       String
+  fromAddress    String
+  fromName       String?
+  subject        String
+  receivedAt     DateTime
+  snippet        String?
+  bodyText       String    @db.Text
+  labelIds       String[]
+  matchReason    String
+  processedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, processedAt])
+}
+
+model SyncState {
+  userId        String    @id
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastHistoryId String?
+  lastSyncedAt  DateTime?
+  lastError     String?
 }
