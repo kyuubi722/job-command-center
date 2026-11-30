@@ -26,6 +26,31 @@ function loadPending(userId: string, limit: number) {
   });
 }
 
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+type App = Awaited<ReturnType<Tx["application"]["findMany"]>>[number];
+
+const byRecency = (a: App, b: App) => +(b.lastEventAt ?? 0) - +(a.lastEventAt ?? 0);
+
+/** Picks the application a follow-up belongs to: same Gmail thread, then company + role, then the company's latest open one. */
+async function findFollowUpTarget(tx: Tx, userId: string, m: Message, c: Classification, apps: App[]): Promise<App | undefined> {
+  // EmailEvent has no threadId, so reach it through InboxMessage (shared gmailMessageId).
+  const siblings = await tx.inboxMessage.findMany({
+    where: { userId, threadId: m.threadId, gmailMessageId: { not: m.gmailMessageId } },
+  });
+  if (siblings.length > 0) {
+    const events = await tx.emailEvent.findMany({ where: { gmailMessageId: { in: siblings.map((s) => s.gmailMessageId) } } });
+    const ids = new Set(events.map((e) => e.applicationId));
+    const hit = apps.filter((a) => ids.has(a.id)).sort(byRecency)[0];
+    if (hit) return hit;
+  }
+  const company = normalizeCompany(c.company!);
+  const sameCompany = apps.filter((a) => normalizeCompany(a.company) === company).sort(byRecency);
+  if (c.role) return sameCompany.find((a) => normalizeRole(a.role) === normalizeRole(c.role!));
+  return sameCompany.find(
+    (a) => a.status !== "REJECTED" && a.status !== "OFFER" && (a.appliedAt ?? a.lastEventAt ?? m.receivedAt) <= m.receivedAt,
+  );
+}
+
 /** Records one classification in a single transaction, so a message is never half-applied. */
 async function apply(userId: string, m: Message, c: Classification): Promise<"created" | "updated" | "unrelated" | "unmatched"> {
   return prisma.$transaction(async (tx) => {
@@ -38,13 +63,12 @@ async function apply(userId: string, m: Message, c: Classification): Promise<"cr
       await done();
       return "unmatched";
     }
-    const company = normalizeCompany(c.company);
-    const apps = (await tx.application.findMany({ where: { userId } })).filter(
-      (a) => normalizeCompany(a.company) === company,
-    );
-    let app = c.role ? apps.find((a) => normalizeRole(a.role) === normalizeRole(c.role!)) : undefined;
-    // An email that names no role belongs to the company's only application, if there is exactly one.
-    if (!app && !c.role && apps.length === 1) app = apps[0];
+    // A message already recorded as an event (e.g. a retry) stays on its application.
+    const existing = await tx.emailEvent.findUnique({ where: { gmailMessageId: m.gmailMessageId } });
+    const apps = await tx.application.findMany({ where: { userId } });
+    let app: (typeof apps)[number] | undefined = existing ? apps.find((a) => a.id === existing.applicationId) : undefined;
+    // A receipt (APPLIED) always marks a fresh application; only follow-ups attach to an existing one.
+    if (!app && c.status !== "APPLIED") app = await findFollowUpTarget(tx, userId, m, c, apps);
 
     let outcome: "created" | "updated";
     if (!app) {
@@ -72,7 +96,6 @@ async function apply(userId: string, m: Message, c: Classification): Promise<"cr
       outcome = "updated";
     }
 
-    const existing = await tx.emailEvent.findUnique({ where: { gmailMessageId: m.gmailMessageId } });
     if (!existing) {
       await tx.emailEvent.create({
         data: {

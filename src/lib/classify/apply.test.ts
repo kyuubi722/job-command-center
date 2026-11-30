@@ -7,7 +7,9 @@ vi.mock("@/lib/prisma", () => {
   const tx = {
     inboxMessage: {
       findMany: async ({ where, take }: Row) =>
-        db.inbox.filter((m) => m.userId === where.userId && m.processedAt === null).sort((a, b) => +a.receivedAt - +b.receivedAt).slice(0, take),
+        db.inbox
+          .filter((m) => m.userId === where.userId)
+          .filter((m) => (where.threadId ? m.threadId === where.threadId && m.gmailMessageId !== where.gmailMessageId.not : m.processedAt === null)).sort((a, b) => +a.receivedAt - +b.receivedAt).slice(0, take),
       update: async ({ where, data }: Row) => Object.assign(db.inbox.find((m) => m.id === where.id)!, data),
     },
     application: {
@@ -20,6 +22,7 @@ vi.mock("@/lib/prisma", () => {
       update: async ({ where, data }: Row) => Object.assign(db.apps.find((a) => a.id === where.id)!, data),
     },
     emailEvent: {
+      findMany: async ({ where }: Row) => db.events.filter((e) => where.gmailMessageId.in.includes(e.gmailMessageId)),
       findUnique: async ({ where }: Row) => db.events.find((e) => e.gmailMessageId === where.gmailMessageId) ?? null,
       create: async ({ data }: Row) => db.events.push(data),
     },
@@ -32,7 +35,7 @@ import type { Classification } from "./schema";
 
 function msg(id: string, day: number): Row {
   return {
-    id, userId: "u1", gmailMessageId: `g-${id}`, fromName: null, fromAddress: "x@y.example", subject: "s",
+    id, userId: "u1", threadId: `t-${id}`, gmailMessageId: `g-${id}`, fromName: null, fromAddress: "x@y.example", subject: "s",
     snippet: null, bodyText: "b", receivedAt: new Date(Date.UTC(2026, 10, day)), processedAt: null,
   };
 }
@@ -94,5 +97,57 @@ describe("classifyPending", () => {
     db.inbox = [msg("1", 2)];
     await classifyPending("u1", { classify: async () => cls("APPLIED") });
     expect(db.apps[0].status).toBe("INTERVIEW");
+  });
+
+  describe("every receipt is its own application", () => {
+    const receipts = () => {
+      db.inbox = [msg("1", 1), msg("2", 3)];
+    };
+
+    it("creates 2 applications for two identical receipts with no role", async () => {
+      receipts();
+      const r = await classifyPending("u1", { classify: async () => cls("APPLIED", "Northwind", null) });
+      expect(r).toMatchObject({ created: 2, updated: 0 });
+      expect(db.apps).toHaveLength(2);
+    });
+
+    it("attaches a rejection in the same thread to the matching application", async () => {
+      receipts();
+      db.inbox.push({ ...msg("3", 6), threadId: "t-1" });
+      const classify = vi.fn()
+        .mockResolvedValueOnce(cls("APPLIED", "Northwind", null))
+        .mockResolvedValueOnce(cls("APPLIED", "Northwind", null))
+        .mockResolvedValueOnce(cls("REJECTED", "Northwind", null));
+      await classifyPending("u1", { classify });
+      expect(db.apps).toHaveLength(2);
+      expect(db.apps.map((a) => a.status)).toEqual(["REJECTED", "APPLIED"]);
+    });
+
+    it("attaches a rejection with no thread match and no role to the most recent open application", async () => {
+      receipts();
+      db.inbox.push(msg("3", 6));
+      const classify = vi.fn()
+        .mockResolvedValueOnce(cls("APPLIED", "Northwind", null))
+        .mockResolvedValueOnce(cls("APPLIED", "Northwind", null))
+        .mockResolvedValueOnce(cls("REJECTED", "Northwind", null));
+      await classifyPending("u1", { classify });
+      expect(db.apps.map((a) => a.status)).toEqual(["APPLIED", "REJECTED"]);
+    });
+
+    it("creates a new application for a follow-up that matches nothing", async () => {
+      db.inbox = [msg("1", 1)];
+      await classifyPending("u1", { classify: async () => cls("INTERVIEW", "Globex", null) });
+      expect(db.apps).toHaveLength(1);
+    });
+
+    it("is idempotent across reruns", async () => {
+      receipts();
+      const classify = vi.fn().mockResolvedValue(cls("APPLIED", "Northwind", null));
+      await classifyPending("u1", { classify });
+      const second = await classifyPending("u1", { classify });
+      expect(second.classified).toBe(0);
+      expect(db.apps).toHaveLength(2);
+      expect(db.events).toHaveLength(2);
+    });
   });
 });
