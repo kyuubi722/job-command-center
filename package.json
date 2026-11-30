@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "eval:classifier": "vite-node --config vitest.config.ts scripts/eval-classifier.ts",
     "seed:demo": "node --env-file=.env --experimental-strip-types prisma/seed-demo.ts"
   },
   "dependencies": {
@@ -36,6 +37,7 @@
     "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
+    "vite-node": "^3.2.4",
     "vitest": "^3.2.7"
   }
 }

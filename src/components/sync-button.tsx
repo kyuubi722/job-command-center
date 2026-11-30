@@ -29,9 +29,15 @@ export function SyncButton() {
           return;
         }
         const data = (await res.json()) as { scanned: number; stored: number; skipped: number };
+        const synced = `Scanned ${data.scanned}, stored ${data.stored}, skipped ${data.skipped}.`;
+        // Classification runs after sync; a failure here leaves messages unprocessed for the next run.
+        const cls = await fetch("/api/classify", { method: "POST" }).catch(() => null);
+        const c = cls?.ok ? ((await cls.json()) as { classified: number; failed: number }) : null;
         setResult({
           kind: "ok",
-          text: `Scanned ${data.scanned}, stored ${data.stored}, skipped ${data.skipped}.`,
+          text: c
+            ? `${synced} Classified ${c.classified}${c.failed ? `, ${c.failed} failed` : ""}.`
+            : `${synced} Classification failed.`,
         });
         router.refresh();
       } catch {

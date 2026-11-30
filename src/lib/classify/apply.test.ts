@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const db = vi.hoisted(() => ({ inbox: [] as Row[], apps: [] as Row[], events: [] as Row[], seq: 0 }));
+
+vi.mock("@/lib/prisma", () => {
+  const tx = {
+    inboxMessage: {
+      findMany: async ({ where, take }: Row) =>
+        db.inbox.filter((m) => m.userId === where.userId && m.processedAt === null).sort((a, b) => +a.receivedAt - +b.receivedAt).slice(0, take),
+      update: async ({ where, data }: Row) => Object.assign(db.inbox.find((m) => m.id === where.id)!, data),
+    },
+    application: {
+      findMany: async ({ where }: Row) => db.apps.filter((a) => a.userId === where.userId),
+      create: async ({ data }: Row) => {
+        const row = { id: `a${++db.seq}`, statusManuallySet: false, ...data };
+        db.apps.push(row);
+        return row;
+      },
+      update: async ({ where, data }: Row) => Object.assign(db.apps.find((a) => a.id === where.id)!, data),
+    },
+    emailEvent: {
+      findUnique: async ({ where }: Row) => db.events.find((e) => e.gmailMessageId === where.gmailMessageId) ?? null,
+      create: async ({ data }: Row) => db.events.push(data),
+    },
+  };
+  return { prisma: { ...tx, $transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) } };
+});
+
+import { classifyPending } from "./apply";
+import type { Classification } from "./schema";
+
+function msg(id: string, day: number): Row {
+  return {
+    id, userId: "u1", gmailMessageId: `g-${id}`, fromName: null, fromAddress: "x@y.example", subject: "s",
+    snippet: null, bodyText: "b", receivedAt: new Date(Date.UTC(2026, 10, day)), processedAt: null,
+  };
+}
+const cls = (status: Classification["status"], company: string | null = "Northwind Inc.", role: string | null = "Backend Engineer"): Classification => ({
+  isJobRelated: status !== null, status, company, role,
+});
+
+beforeEach(() => {
+  db.inbox = []; db.apps = []; db.events = []; db.seq = 0;
+});
+
+describe("classifyPending", () => {
+  it("creates an application and an event, then matches by normalized company and role", async () => {
+    db.inbox = [msg("1", 1), msg("2", 5)];
+    const classify = vi.fn().mockResolvedValueOnce(cls("APPLIED")).mockResolvedValueOnce(cls("INTERVIEW", "northwind", "backend  engineer"));
+    const r = await classifyPending("u1", { classify });
+    expect(r).toMatchObject({ classified: 2, created: 1, updated: 1 });
+    expect(db.apps).toHaveLength(1);
+    expect(db.apps[0].status).toBe("INTERVIEW");
+    expect(db.events).toHaveLength(2);
+  });
+
+  it("never overwrites status when statusManuallySet is true, but still records the event", async () => {
+    db.apps = [{ id: "a0", userId: "u1", company: "Northwind", role: "Backend Engineer", status: "OFFER", statusManuallySet: true, lastEventAt: null }];
+    db.inbox = [msg("1", 3)];
+    await classifyPending("u1", { classify: async () => cls("REJECTED") });
+    expect(db.apps[0].status).toBe("OFFER");
+    expect(db.events).toHaveLength(1);
+    expect(db.events[0].classifiedStatus).toBe("REJECTED");
+  });
+
+  it("is idempotent: a rerun classifies nothing", async () => {
+    db.inbox = [msg("1", 1)];
+    const classify = vi.fn().mockResolvedValue(cls("APPLIED"));
+    await classifyPending("u1", { classify });
+    const second = await classifyPending("u1", { classify });
+    expect(classify).toHaveBeenCalledTimes(1);
+    expect(second.classified).toBe(0);
+    expect(db.events).toHaveLength(1);
+  });
+
+  it("marks unrelated mail processed without creating anything", async () => {
+    db.inbox = [msg("1", 1)];
+    const r = await classifyPending("u1", { classify: async () => cls(null, null, null) });
+    expect(r.unrelated).toBe(1);
+    expect(db.apps).toHaveLength(0);
+    expect(db.inbox[0].processedAt).not.toBeNull();
+  });
+
+  it("leaves a message unprocessed when classification fails, so a rerun retries it", async () => {
+    db.inbox = [msg("1", 1)];
+    const r = await classifyPending("u1", { classify: async () => { throw new Error("boom"); } });
+    expect(r.failed).toBe(1);
+    expect(db.inbox[0].processedAt).toBeNull();
+  });
+
+  it("does not roll status back for an older email", async () => {
+    db.apps = [{ id: "a0", userId: "u1", company: "Northwind", role: "Backend Engineer", status: "INTERVIEW", statusManuallySet: false, lastEventAt: new Date(Date.UTC(2026, 10, 10)) }];
+    db.inbox = [msg("1", 2)];
+    await classifyPending("u1", { classify: async () => cls("APPLIED") });
+    expect(db.apps[0].status).toBe("INTERVIEW");
+  });
+});
