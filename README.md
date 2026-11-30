@@ -8,8 +8,8 @@ I built it because tracking dozens of applications across email threads and a sp
 
 1. **Sign in with Google.** Auth.js asks for read-only Gmail and Calendar access and stores the OAuth refresh token server-side, so syncing keeps working without signing in again. Only addresses in `ALLOWED_EMAILS` can sign in.
 2. **Sync Gmail.** `POST /api/sync` (a button on the dashboard, or a scheduled call with `CRON_SECRET`) fetches new messages, keeps likely application emails (recruiting-platform senders and typical subject lines), and cleans each one before storing it.
-3. **Classify** *(in progress)*. Each stored email goes to Claude in one Messages API call with structured outputs, which returns the company, role and status.
-4. **Track.** The dashboard shows applications by status. Drag a card to correct it; a status set by hand is never overwritten by the classifier.
+3. **Classify.** `POST /api/classify` (run right after each sync) sends every new email to an LLM in one structured-output call, which returns the company, role and status. Each receipt becomes its own card; later emails attach to it by Gmail thread, then by company and role.
+4. **Track.** The dashboard shows applications by status. Drag a card to correct it, or open it to see its email timeline and notes; a status set by hand is never overwritten by the classifier. Cards quiet for 14 days get a "Follow up" cue.
 
 ## How emails are filtered
 
@@ -30,7 +30,11 @@ An inbox holds thousands of emails and only a few dozen are about applications. 
 
 Kept emails are cleaned (see below) and stored in `InboxMessage` with a `matchReason` such as `ats-domain:greenhouse.io` or `phrase:interview`, so every decision can be traced.
 
-**3. Claude (paid per email, in progress).** The rules are deliberately a loose net: "offer" or "next steps" also appear in shop and delivery emails, and they can't tell those apart. Claude reads each stored email and either marks it as unrelated to a job application, or returns the company, role and status.
+**3. An LLM (paid per email).** The rules are deliberately a loose net: "offer" or "next steps" also appear in shop and delivery emails, and they can't tell those apart. The model reads each stored email and either marks it as unrelated to a job application, or returns the company, role and status.
+
+How it reads emails is written down in one file, [`src/lib/classify/CLASSIFIER.md`](src/lib/classify/CLASSIFIER.md): the status definitions, what doesn't count as job-related, and tricky cases taken from real emails (a rejection under a "Thank you for applying" subject, a "Next steps" subject over a plain receipt). Every provider gets that file as its instructions, and the answer's shape is enforced with a JSON schema rather than asked for in prose.
+
+Providers are tried in order until one gives a valid answer: **Claude** (Haiku), then **Gemini**, then **Groq**. A provider is skipped when its key isn't set, and the chain moves on after an error, rate limit, 30-second timeout, refusal, or an answer that fails validation. The order is set with `CLASSIFIER_CHAIN`, and each email records which provider and model classified it. With no key configured at all, the dashboard says how many synced emails are waiting.
 
 Sync stays within Gmail's per-user rate limit: it fetches three messages at a time at a paced rate, retries with growing waits when Gmail asks it to slow down, and saves every 50 messages, so an interrupted sync resumes where it stopped.
 
@@ -41,15 +45,16 @@ Known gaps: a recruiter writing from their company address with a subject like "
 - **AI only where rules can't do the job.** Cleaning email (HTML to text, removing quoted replies, signatures and hidden text, capping length) is ordinary TypeScript with unit tests. Claude is used for the one step that needs judgment: reading an email and deciding what it means for the application.
 - **Email content is untrusted.** Anyone can send me an email, so text hidden with CSS is removed before it reaches the model, email text is passed to Claude as data rather than instructions, and the model's output is validated before it's saved.
 - **Ingest, then classify.** Sync only fetches and stores (`InboxMessage`); classification runs separately, so it can be re-run or measured against labeled test emails without touching Gmail.
+- **No single point of failure for classification.** The providers sit behind one small interface (`src/lib/classify/providers/`): Claude through the Anthropic SDK, Gemini and Groq through one OpenAI-compatible adapter. All three share the same instructions and the same validator, so adding or reordering a provider doesn't change what the board receives.
 - **Built with Claude Code skills.** `.claude/skills/` holds the project's repeatable workflows (schema migrations, anonymizing test emails, evaluating the classifier, end-of-phase checks), and `.claude/CLAUDE.md` is the project brief every session starts from.
 
 ## Stack
 
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Postgres 16 · Prisma 7 · Auth.js v5 · Gmail API · Claude API · Vitest · Docker Compose · Railway
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Postgres 16 · Prisma 7 · Auth.js v5 · Gmail API · Claude API (with Gemini and Groq fallbacks) · Vitest · Docker Compose · Railway
 
 ## Run it locally
 
-Requires Node 22.6+ (the seed script uses built-in TypeScript support), Docker, and a Google Cloud OAuth client ([setup guide](docs/google-oauth-setup.md)).
+Requires Node 22.6+ (the seed script uses built-in TypeScript support), Docker, a Google Cloud OAuth client ([setup guide](docs/google-oauth-setup.md)), and an API key for at least one of Anthropic, Gemini or Groq (Groq has a free tier).
 
 ```bash
 cp .env.example .env            # then fill in the values
@@ -63,10 +68,12 @@ npm run dev                     # http://localhost:3000
 Other commands:
 
 ```bash
-npm test                                  # sanitizer and prefilter unit tests
+npm test                                  # unit tests (sanitizer, prefilter, classifier chain)
 npm run seed:demo -- you@example.com      # demo applications for a signed-in user
+npm run eval:classifier                   # score the chain against fixtures/emails/ (paid API calls)
+npm run eval:classifier -- --provider groq   # score one provider
 ```
 
 ## Status
 
-Done: Google sign-in and token refresh, Gmail sync, email cleaning, dashboard. Next: Claude classification with an accuracy eval, AI-drafted follow-up emails, Railway deployment.
+Done: Google sign-in and token refresh, Gmail sync, email cleaning, classification with a Claude → Gemini → Groq fallback chain, the redesigned dashboard. Next: a labeled test set for the accuracy eval, AI-drafted follow-up emails, Railway deployment.
