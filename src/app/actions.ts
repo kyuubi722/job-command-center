@@ -63,6 +63,7 @@ export async function saveNotes(id: string, _prev: ActionResult | null, formData
   const notes = cleanText(formData.get("notes"), 5000);
   const found = await updateApplicationNotes(userId, id, notes || null);
   if (!found) return { ok: false, error: "Application not found." };
+  revalidatePath("/");
   revalidatePath(`/applications/${id}`);
   return { ok: true };
 }

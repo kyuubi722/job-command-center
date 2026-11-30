@@ -32,7 +32,7 @@ export const STATUS_DOT: Record<ApplicationStatus, string> = {
 };
 
 /** Days of silence after which an Applied/Screening card gets the "Follow up" cue. */
-export const FOLLOW_UP_AFTER_DAYS = 21;
+export const FOLLOW_UP_AFTER_DAYS = 14;
 
 export function needsFollowUp(status: ApplicationStatus, daysSince: number): boolean {
   return daysSince >= FOLLOW_UP_AFTER_DAYS && (status === "APPLIED" || status === "SCREENING");
