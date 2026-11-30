@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { classifyPending, type ClassifyResult } from "@/lib/classify";
+import { classifyPending, isClassifierConfigured, type ClassifyResult } from "@/lib/classify";
 
 export const maxDuration = 300;
 
@@ -17,8 +17,18 @@ function isCron(req: Request): boolean {
 
 /** Classifies stored InboxMessages. Separate from /api/sync so it can be re-run without touching Gmail. */
 export async function POST(req: Request) {
+  const cron = isCron(req);
+  if (!cron) {
+    const session = await auth();
+    if (!session?.user?.id) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  // Checked after auth so unauthenticated callers learn nothing about configuration.
+  if (!isClassifierConfigured()) {
+    return NextResponse.json({ error: "classifier_not_configured" }, { status: 503 });
+  }
+
   let userIds: string[];
-  if (isCron(req)) {
+  if (cron) {
     const users = await prisma.inboxMessage.findMany({
       where: { processedAt: null },
       select: { userId: true },
@@ -27,8 +37,7 @@ export async function POST(req: Request) {
     userIds = users.map((u) => u.userId);
   } else {
     const session = await auth();
-    if (!session?.user?.id) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    userIds = [session.user.id];
+    userIds = [session!.user!.id!];
   }
 
   const totals: ClassifyResult = { classified: 0, updated: 0, created: 0, unrelated: 0, unmatched: 0, failed: 0 };

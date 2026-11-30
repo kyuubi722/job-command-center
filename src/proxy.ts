@@ -6,8 +6,8 @@ import { auth } from "@/lib/auth";
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // /api/sync checks its own CRON_SECRET bearer token; let it through to the handler.
-  if (pathname === "/api/sync" && request.headers.get("authorization")?.startsWith("Bearer ")) {
+  // /api/sync and /api/classify check their own CRON_SECRET bearer token; let it through to the handler.
+  if ((pathname === "/api/sync" || pathname === "/api/classify") && request.headers.get("authorization")?.startsWith("Bearer ")) {
     return NextResponse.next();
   }
 

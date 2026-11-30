@@ -28,6 +28,11 @@ export async function listApplicationsByStatus(userId: string) {
   return grouped;
 }
 
+/** Synced emails the classifier has not processed yet. */
+export async function countUnclassified(userId: string) {
+  return prisma.inboxMessage.count({ where: { userId, processedAt: null } });
+}
+
 export async function getApplication(userId: string, id: string) {
   return prisma.application.findFirst({
     where: { id, userId },
