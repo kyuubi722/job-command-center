@@ -42,7 +42,19 @@ function isZeroSize(value: string): boolean {
   return /^0*\.?0*(px|pt|em|rem|%|ex|ch|vw|vh)?$/.test(value.replace(/\s+/g, "").replace(/!important/, "").toLowerCase());
 }
 
-export function isHiddenByStyle(style: string): boolean {
+/** Declared font-size of an inline style: "zero", "visible" (any other value) or null when absent. */
+function fontSizeState(style: string | undefined): "zero" | "visible" | null {
+  let state: "zero" | "visible" | null = null;
+  for (const d of (style ?? "").split(";")) {
+    const i = d.indexOf(":");
+    if (i < 0 || d.slice(0, i).trim().toLowerCase() !== "font-size") continue;
+    const val = d.slice(i + 1).trim().toLowerCase().replace(/\s*!important/, "");
+    state = isZeroSize(val) ? "zero" : "visible";
+  }
+  return state;
+}
+
+export function isHiddenByStyle(style: string, { ignoreFontSize = false } = {}): boolean {
   const decls = style.split(";");
   let overflowHidden = false;
   let zeroBox = false;
@@ -59,7 +71,7 @@ export function isHiddenByStyle(style: string): boolean {
         if (val === "hidden" || val === "collapse") return true;
         break;
       case "font-size":
-        if (isZeroSize(val)) return true;
+        if (!ignoreFontSize && isZeroSize(val)) return true;
         break;
       case "opacity":
         if (/^0*\.?0*$/.test(val) || val === "0%") return true;
@@ -84,10 +96,15 @@ export function isHiddenByStyle(style: string): boolean {
   return overflowHidden && zeroBox;
 }
 
+/**
+ * font-size is inherited, so `font-size:0` only hides text until a descendant sets its own
+ * size (layout tricks such as MJML wrap whole emails in `font-size:0` tables). It is therefore
+ * tracked separately in htmlToText rather than hiding the whole subtree here.
+ */
 function isHiddenElement(el: Element): boolean {
   const a = el.attribs;
   if ("hidden" in a) return true;
-  if (a.style && isHiddenByStyle(a.style)) return true;
+  if (a.style && isHiddenByStyle(a.style, { ignoreFontSize: true })) return true;
   // Legacy <font color="white"> / bgcolor-less white text.
   if (el.name === "font" && a.color && isInvisibleColor(a.color)) return true;
   return false;
@@ -109,19 +126,19 @@ function isElement(n: ChildNode): n is Element {
 export function htmlToText(html: string): string {
   const doc = parseDocument(html);
   const out: string[] = [];
-  const walk = (nodes: ChildNode[]) => {
+  const walk = (nodes: ChildNode[], zeroFont = false) => {
     for (const n of nodes) {
       if (n.type === "text") {
-        out.push(n.data);
+        if (!zeroFont) out.push(n.data);
       } else if (isElement(n)) {
         if (SKIP_TAGS.has(n.name) || isHiddenElement(n) || isQuoteBlock(n)) continue;
         const block = BLOCK_TAGS.has(n.name);
         if (block) out.push("\n");
         if (n.name === "td" || n.name === "th") out.push(" ");
-        walk(n.children);
+        walk(n.children, fontSizeState(n.attribs.style) === "zero" || (zeroFont && fontSizeState(n.attribs.style) !== "visible"));
         if (block) out.push("\n");
       } else if ("children" in n) {
-        walk((n as unknown as { children: ChildNode[] }).children);
+        walk((n as unknown as { children: ChildNode[] }).children, zeroFont);
       }
       // comments, directives, CDATA are dropped
     }

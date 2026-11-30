@@ -70,4 +70,20 @@ describe("sanitizeEmail", () => {
   it("returns empty string for no input", () => {
     expect(sanitizeEmail({})).toBe("");
   });
+
+  it("keeps content under a font-size:0 layout wrapper whose descendants set their own size", () => {
+    // Table-layout frameworks (MJML etc.) wrap the whole email in `font-size:0` to kill inline-block gaps.
+    const html = `<html><body><div style="font-size:0px"><table style="font-size:0px;width:100%"><tr>
+      <td style="font-size:0px"><div style="font-size:14px"><p>Thank you for applying to Example Corp.</p>
+      <p style="font-size:16px">We regret to inform you that we will not move forward.</p></div></td></tr></table></div></body></html>`;
+    const out = sanitizeEmail({ html });
+    expect(out).toContain("Thank you for applying to Example Corp.");
+    expect(out).toContain("will not move forward");
+  });
+
+  it("still drops font-size:0 text, including nested children that inherit it", () => {
+    const html = `<p>Visible</p><div style="font-size:0">INJECT A <b>INJECT B</b><span style="font-size:0px"><i>INJECT C</i></span></div>`;
+    const out = sanitizeEmail({ html });
+    expect(out).toBe("Visible");
+  });
 });
