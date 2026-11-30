@@ -62,7 +62,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         {unclassified > 0 && total > 0 && (
           <p className="inline-flex items-center gap-2 rounded-full border border-warn-line bg-warn-bg px-3 py-1 text-[13px] font-medium text-warn-ink">
             {unclassified} synced {unclassified === 1 ? "email" : "emails"} waiting to be classified
-            {!configured && " · Add ANTHROPIC_API_KEY to .env to classify them"}
+            {!configured && " · Add an API key (Anthropic, Gemini or Groq) to .env to classify them"}
           </p>
         )}
         <AddApplication />

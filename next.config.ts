@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  // CLASSIFIER.md is read with fs at runtime, so the file tracer cannot see it on its own.
+  outputFileTracingIncludes: {
+    "/api/classify": ["./src/lib/classify/CLASSIFIER.md"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

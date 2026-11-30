@@ -20,7 +20,7 @@ export function EmptyState({ unclassified = 0, classifierConfigured = true }: { 
         {waiting
           ? classifierConfigured
             ? "Sync again to classify them and fill your board."
-            : "Add ANTHROPIC_API_KEY to .env to classify them and fill your board."
+            : "Add an API key (Anthropic, Gemini or Groq) to .env to classify them and fill your board."
           : "We scan job-related emails and sort them into your board."}
       </p>
       <button type="button" onClick={requestSync} className="btn-primary mt-3 h-10 gap-2 px-[18px]">

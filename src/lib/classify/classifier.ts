@@ -1,42 +1,47 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { buildUserContent, SYSTEM_PROMPT, type EmailInput } from "./prompt";
-import { CLASSIFICATION_JSON_SCHEMA, InvalidClassificationError, validateClassification, type Classification } from "./schema";
+import type { EmailInput } from "./prompt";
+import { chainNames, configuredChain, allProviders, type ClassifierProvider } from "./providers";
+import { describeFailure } from "./providers/types";
+import { validateClassification, type Classification } from "./schema";
 
-export const DEFAULT_CLASSIFIER_MODEL = "claude-haiku-5-5";
+export { DEFAULT_ANTHROPIC_MODEL as DEFAULT_CLASSIFIER_MODEL } from "./providers/anthropic";
 
-export type ClassifierClient = Pick<Anthropic, "messages">;
+export type ClassifyOutcome = { classification: Classification; provider: string; model: string };
 
-let shared: Anthropic | undefined;
-function defaultClient(): Anthropic {
-  return (shared ??= new Anthropic());
+export class AllProvidersFailedError extends Error {
+  constructor(readonly failures: { provider: string; reason: string }[]) {
+    super(
+      failures.length === 0
+        ? "no classifier provider is configured"
+        : `all classifier providers failed: ${failures.map((f) => `${f.provider}: ${f.reason}`).join("; ")}`,
+    );
+  }
 }
 
-/** One Messages API call per email; structured output, then validated before anyone uses it. */
-export async function classifyEmail(
-  email: EmailInput,
-  client: ClassifierClient = defaultClient(),
-): Promise<Classification> {
-  const response = await client.messages.create({
-    model: process.env.CLASSIFIER_MODEL || DEFAULT_CLASSIFIER_MODEL,
-    max_tokens: 2048,
-    system: SYSTEM_PROMPT,
-    output_config: {
-      effort: "low",
-      format: { type: "json_schema", schema: CLASSIFICATION_JSON_SCHEMA as unknown as Record<string, unknown> },
-    },
-    messages: [{ role: "user", content: buildUserContent(email) }],
-  });
+/**
+ * Tries each provider in order and returns the first result that passes validateClassification.
+ * Any failure (network, timeout, 429/5xx, auth, refusal, max_tokens, bad JSON, bad shape) moves on.
+ * `providers` overrides the env-driven chain (tests, eval --provider).
+ */
+export async function classifyEmail(email: EmailInput, providers: ClassifierProvider[] = configuredChain()): Promise<ClassifyOutcome> {
+  const failures: { provider: string; reason: string }[] = [];
+  for (const [i, p] of providers.entries()) {
+    try {
+      const classification = validateClassification(await p.classify(email));
+      return { classification, provider: p.name, model: p.model };
+    } catch (err) {
+      const reason = describeFailure(err);
+      failures.push({ provider: p.name, reason });
+      const next = providers[i + 1];
+      if (next) console.warn(`classifier: ${p.name} failed (${reason}); falling back to ${next.name}`);
+    }
+  }
+  throw new AllProvidersFailedError(failures);
+}
 
-  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
-    throw new InvalidClassificationError(`no usable output (stop_reason: ${response.stop_reason})`);
-  }
-  const text = response.content.find((b) => b.type === "text");
-  if (!text || text.type !== "text") throw new InvalidClassificationError("response has no text block");
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text.text);
-  } catch {
-    throw new InvalidClassificationError("response is not valid JSON");
-  }
-  return validateClassification(parsed);
+/** A single configured provider by name, for the eval script. */
+export function singleProvider(name: string, env: Record<string, string | undefined> = process.env): ClassifierProvider {
+  const p = allProviders(env)[name];
+  if (!p) throw new Error(`unknown provider "${name}" (expected one of: ${chainNames({ CLASSIFIER_CHAIN: "anthropic,gemini,groq" }).join(", ")})`);
+  if (!p.isConfigured()) throw new Error(`provider "${name}" is not configured`);
+  return p;
 }

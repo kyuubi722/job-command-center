@@ -95,6 +95,8 @@ model EmailEvent {
   receivedAt       DateTime
   classifiedStatus ApplicationStatus
   rawExtract       Json?
+  provider         String?
+  model            String?
   createdAt        DateTime          @default(now())
 
   @@index([applicationId, receivedAt])

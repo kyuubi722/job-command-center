@@ -43,6 +43,8 @@ const cls = (status: Classification["status"], company: string | null = "Northwi
   isJobRelated: status !== null, status, company, role,
 });
 
+const res = (classification: Classification) => ({ classification, provider: "test-provider", model: "test-model" });
+
 beforeEach(() => {
   db.inbox = []; db.apps = []; db.events = []; db.seq = 0;
 });
@@ -50,7 +52,7 @@ beforeEach(() => {
 describe("classifyPending", () => {
   it("creates an application and an event, then matches by normalized company and role", async () => {
     db.inbox = [msg("1", 1), msg("2", 5)];
-    const classify = vi.fn().mockResolvedValueOnce(cls("APPLIED")).mockResolvedValueOnce(cls("INTERVIEW", "northwind", "backend  engineer"));
+    const classify = vi.fn().mockResolvedValueOnce(res(cls("APPLIED"))).mockResolvedValueOnce(res(cls("INTERVIEW", "northwind", "backend  engineer")));
     const r = await classifyPending("u1", { classify });
     expect(r).toMatchObject({ classified: 2, created: 1, updated: 1 });
     expect(db.apps).toHaveLength(1);
@@ -61,15 +63,21 @@ describe("classifyPending", () => {
   it("never overwrites status when statusManuallySet is true, but still records the event", async () => {
     db.apps = [{ id: "a0", userId: "u1", company: "Northwind", role: "Backend Engineer", status: "OFFER", statusManuallySet: true, lastEventAt: null }];
     db.inbox = [msg("1", 3)];
-    await classifyPending("u1", { classify: async () => cls("REJECTED") });
+    await classifyPending("u1", { classify: async () => res(cls("REJECTED")) });
     expect(db.apps[0].status).toBe("OFFER");
     expect(db.events).toHaveLength(1);
     expect(db.events[0].classifiedStatus).toBe("REJECTED");
   });
 
+  it("saves the provider and model that classified the email on the EmailEvent", async () => {
+    db.inbox = [msg("1", 1)];
+    await classifyPending("u1", { classify: async () => ({ classification: cls("APPLIED"), provider: "gemini", model: "gemini-3.5-flash-lite" }) });
+    expect(db.events[0]).toMatchObject({ provider: "gemini", model: "gemini-3.5-flash-lite" });
+  });
+
   it("is idempotent: a rerun classifies nothing", async () => {
     db.inbox = [msg("1", 1)];
-    const classify = vi.fn().mockResolvedValue(cls("APPLIED"));
+    const classify = vi.fn().mockResolvedValue(res(cls("APPLIED")));
     await classifyPending("u1", { classify });
     const second = await classifyPending("u1", { classify });
     expect(classify).toHaveBeenCalledTimes(1);
@@ -79,7 +87,7 @@ describe("classifyPending", () => {
 
   it("marks unrelated mail processed without creating anything", async () => {
     db.inbox = [msg("1", 1)];
-    const r = await classifyPending("u1", { classify: async () => cls(null, null, null) });
+    const r = await classifyPending("u1", { classify: async () => res(cls(null, null, null)) });
     expect(r.unrelated).toBe(1);
     expect(db.apps).toHaveLength(0);
     expect(db.inbox[0].processedAt).not.toBeNull();
@@ -95,7 +103,7 @@ describe("classifyPending", () => {
   it("does not roll status back for an older email", async () => {
     db.apps = [{ id: "a0", userId: "u1", company: "Northwind", role: "Backend Engineer", status: "INTERVIEW", statusManuallySet: false, lastEventAt: new Date(Date.UTC(2026, 10, 10)) }];
     db.inbox = [msg("1", 2)];
-    await classifyPending("u1", { classify: async () => cls("APPLIED") });
+    await classifyPending("u1", { classify: async () => res(cls("APPLIED")) });
     expect(db.apps[0].status).toBe("INTERVIEW");
   });
 
@@ -106,7 +114,7 @@ describe("classifyPending", () => {
 
     it("creates 2 applications for two identical receipts with no role", async () => {
       receipts();
-      const r = await classifyPending("u1", { classify: async () => cls("APPLIED", "Northwind", null) });
+      const r = await classifyPending("u1", { classify: async () => res(cls("APPLIED", "Northwind", null)) });
       expect(r).toMatchObject({ created: 2, updated: 0 });
       expect(db.apps).toHaveLength(2);
     });
@@ -115,9 +123,9 @@ describe("classifyPending", () => {
       receipts();
       db.inbox.push({ ...msg("3", 6), threadId: "t-1" });
       const classify = vi.fn()
-        .mockResolvedValueOnce(cls("APPLIED", "Northwind", null))
-        .mockResolvedValueOnce(cls("APPLIED", "Northwind", null))
-        .mockResolvedValueOnce(cls("REJECTED", "Northwind", null));
+        .mockResolvedValueOnce(res(cls("APPLIED", "Northwind", null)))
+        .mockResolvedValueOnce(res(cls("APPLIED", "Northwind", null)))
+        .mockResolvedValueOnce(res(cls("REJECTED", "Northwind", null)));
       await classifyPending("u1", { classify });
       expect(db.apps).toHaveLength(2);
       expect(db.apps.map((a) => a.status)).toEqual(["REJECTED", "APPLIED"]);
@@ -127,22 +135,22 @@ describe("classifyPending", () => {
       receipts();
       db.inbox.push(msg("3", 6));
       const classify = vi.fn()
-        .mockResolvedValueOnce(cls("APPLIED", "Northwind", null))
-        .mockResolvedValueOnce(cls("APPLIED", "Northwind", null))
-        .mockResolvedValueOnce(cls("REJECTED", "Northwind", null));
+        .mockResolvedValueOnce(res(cls("APPLIED", "Northwind", null)))
+        .mockResolvedValueOnce(res(cls("APPLIED", "Northwind", null)))
+        .mockResolvedValueOnce(res(cls("REJECTED", "Northwind", null)));
       await classifyPending("u1", { classify });
       expect(db.apps.map((a) => a.status)).toEqual(["APPLIED", "REJECTED"]);
     });
 
     it("creates a new application for a follow-up that matches nothing", async () => {
       db.inbox = [msg("1", 1)];
-      await classifyPending("u1", { classify: async () => cls("INTERVIEW", "Globex", null) });
+      await classifyPending("u1", { classify: async () => res(cls("INTERVIEW", "Globex", null)) });
       expect(db.apps).toHaveLength(1);
     });
 
     it("is idempotent across reruns", async () => {
       receipts();
-      const classify = vi.fn().mockResolvedValue(cls("APPLIED", "Northwind", null));
+      const classify = vi.fn().mockResolvedValue(res(cls("APPLIED", "Northwind", null)));
       await classifyPending("u1", { classify });
       const second = await classifyPending("u1", { classify });
       expect(second.classified).toBe(0);

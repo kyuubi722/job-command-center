@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { classifyEmail } from "./classifier";
+import { classifyEmail, type ClassifyOutcome } from "./classifier";
 import { normalizeCompany, normalizeRole } from "./normalize";
 import type { Classification } from "./schema";
 import type { EmailInput } from "./prompt";
@@ -13,7 +13,7 @@ export type ClassifyResult = {
   failed: number;
 };
 
-type Classify = (email: EmailInput) => Promise<Classification>;
+type Classify = (email: EmailInput) => Promise<ClassifyOutcome>;
 type Message = Awaited<ReturnType<typeof loadPending>>[number];
 
 const UNSPECIFIED_ROLE = "Unspecified role";
@@ -52,7 +52,7 @@ async function findFollowUpTarget(tx: Tx, userId: string, m: Message, c: Classif
 }
 
 /** Records one classification in a single transaction, so a message is never half-applied. */
-async function apply(userId: string, m: Message, c: Classification): Promise<"created" | "updated" | "unrelated" | "unmatched"> {
+async function apply(userId: string, m: Message, { classification: c, provider, model }: ClassifyOutcome): Promise<"created" | "updated" | "unrelated" | "unmatched"> {
   return prisma.$transaction(async (tx) => {
     const done = () => tx.inboxMessage.update({ where: { id: m.id }, data: { processedAt: new Date() } });
     if (!c.isJobRelated || c.status === null) {
@@ -106,6 +106,8 @@ async function apply(userId: string, m: Message, c: Classification): Promise<"cr
           receivedAt: m.receivedAt,
           classifiedStatus: c.status,
           rawExtract: { company: c.company, role: c.role },
+          provider,
+          model,
         },
       });
     }
@@ -126,15 +128,15 @@ export async function classifyPending(
   const result: ClassifyResult = { classified: 0, updated: 0, created: 0, unrelated: 0, unmatched: 0, failed: 0 };
   for (const m of await loadPending(userId, opts.limit ?? 100)) {
     try {
-      const c = await classify({
+      const outcome = await classify({
         from: m.fromName ? `${m.fromName} <${m.fromAddress}>` : m.fromAddress,
         subject: m.subject,
         receivedAt: m.receivedAt,
         body: m.bodyText,
       });
-      const outcome = await apply(userId, m, c);
+      const applied = await apply(userId, m, outcome);
       result.classified++;
-      result[outcome]++;
+      result[applied]++;
     } catch (err) {
       console.error(`classify failed for inbox message ${m.id}:`, err instanceof Error ? err.message : err);
       result.failed++;
