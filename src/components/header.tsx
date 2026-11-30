@@ -1,37 +1,36 @@
 import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
-import { SyncButton } from "@/components/sync-button";
+import { prisma } from "@/lib/prisma";
+import { isClassifierConfigured } from "@/lib/classify";
+import { SyncPill } from "@/components/sync-pill";
+import { AccountMenu } from "@/components/account-menu";
+
+async function signOutAction() {
+  "use server";
+  await signOut({ redirectTo: "/signin" });
+}
 
 export async function Header() {
   const session = await auth();
-  const email = session?.user?.email;
+  const user = session?.user;
+  if (!user?.id) return null;
+  const sync = await prisma.syncState.findUnique({
+    where: { userId: user.id },
+    select: { lastSyncedAt: true, lastError: true },
+  });
   return (
-    <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 sm:px-6">
-        <Link href="/" className="rounded font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+    <header className="border-b border-line bg-surface">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-4 px-4 py-3.5 sm:px-8">
+        <Link href="/" className="rounded font-display text-xl font-semibold tracking-tight">
           Job Command Center
         </Link>
-        <div className="ml-auto flex items-center gap-3">
-          {session?.user && (
-            <>
-              <SyncButton />
-              {email && (
-                <span className="hidden max-w-[16rem] truncate text-sm text-zinc-600 sm:inline dark:text-zinc-400">
-                  {email}
-                </span>
-              )}
-              <form
-                action={async () => {
-                  "use server";
-                  await signOut({ redirectTo: "/signin" });
-                }}
-              >
-                <button type="submit" className="btn-secondary">
-                  Sign out
-                </button>
-              </form>
-            </>
-          )}
+        <div className="ml-auto flex items-center gap-4">
+          <SyncPill
+            lastSyncedAt={sync?.lastSyncedAt?.toISOString() ?? null}
+            lastError={sync?.lastError ?? null}
+            classifierConfigured={isClassifierConfigured()}
+          />
+          <AccountMenu email={user.email ?? ""} signOutAction={signOutAction} />
         </div>
       </div>
     </header>

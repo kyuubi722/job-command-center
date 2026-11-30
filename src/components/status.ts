@@ -10,6 +10,9 @@ export const STATUS_ORDER: ApplicationStatus[] = [
   "GHOSTED",
 ];
 
+/** Columns shown open by default; the rest collapse to narrow strips. */
+export const COLLAPSED_BY_DEFAULT: ApplicationStatus[] = ["REJECTED", "GHOSTED"];
+
 export const STATUS_LABEL: Record<ApplicationStatus, string> = {
   APPLIED: "Applied",
   SCREENING: "Screening",
@@ -20,10 +23,21 @@ export const STATUS_LABEL: Record<ApplicationStatus, string> = {
 };
 
 export const STATUS_DOT: Record<ApplicationStatus, string> = {
-  APPLIED: "bg-zinc-400",
-  SCREENING: "bg-sky-500",
-  INTERVIEW: "bg-violet-500",
-  OFFER: "bg-green-500",
-  REJECTED: "bg-red-500",
-  GHOSTED: "bg-amber-500",
+  APPLIED: "bg-status-applied",
+  SCREENING: "bg-status-screening",
+  INTERVIEW: "bg-status-interview",
+  OFFER: "bg-status-offer",
+  REJECTED: "bg-status-rejected",
+  GHOSTED: "bg-status-ghosted",
 };
+
+/** Days of silence after which an Applied/Screening card gets the "Follow up" cue. */
+export const FOLLOW_UP_AFTER_DAYS = 21;
+
+export function needsFollowUp(status: ApplicationStatus, daysSince: number): boolean {
+  return daysSince >= FOLLOW_UP_AFTER_DAYS && (status === "APPLIED" || status === "SCREENING");
+}
+
+export function ageLabel(days: number): string {
+  return days === 0 ? "today" : `${days}d`;
+}

@@ -1,25 +1,36 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { daysSince, listApplicationsByStatus } from "@/lib/applications";
+import { isClassifierConfigured } from "@/lib/classify";
+import { countUnclassified, daysSince, listApplicationsByStatus } from "@/lib/applications";
 import { Board, type CardData } from "@/components/board";
-import { AddApplicationForm } from "@/components/add-application-form";
+import { AddApplication } from "@/components/add-application";
+import { EmptyState } from "@/components/empty-state";
+import { Drawer } from "@/components/drawer";
+import { ApplicationDetail } from "@/components/application-detail";
 import { STATUS_ORDER } from "@/components/status";
 
-export default function Home() {
+// The Board/Table toggle from the mockup is intentionally absent: there is no table view yet.
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <Suspense fallback={<p className="text-sm text-zinc-500">Loading applications...</p>}>
-      <Dashboard />
-    </Suspense>
+    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-6 sm:px-8">
+      <Suspense fallback={<p className="text-ink-3">Loading applications...</p>}>
+        <Dashboard searchParams={searchParams} />
+      </Suspense>
+    </main>
   );
 }
 
-async function Dashboard() {
+async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) redirect("/signin");
 
-  const grouped = await listApplicationsByStatus(userId);
+  const { app } = await searchParams;
+  const openId = typeof app === "string" && app.length > 0 && app.length <= 64 ? app : null;
+
+  const [grouped, unclassified] = await Promise.all([listApplicationsByStatus(userId), countUnclassified(userId)]);
+  const configured = isClassifierConfigured();
   const cards: CardData[] = STATUS_ORDER.flatMap((s) => grouped[s]).map((a) => {
     const last = a.lastEventAt ?? a.appliedAt ?? a.createdAt;
     return {
@@ -35,40 +46,35 @@ async function Dashboard() {
   const total = cards.length;
   const count = (s: string) => cards.filter((c) => c.status === s).length;
   const active = count("APPLIED") + count("SCREENING") + count("INTERVIEW");
+  const interviews = count("INTERVIEW");
   const responded = cards.filter((c) => c.status !== "APPLIED").length;
   const rate = total ? `${Math.round((responded / total) * 100)}%` : "-";
 
-  const stats = [
-    ["Total", total],
-    ["Active", active],
-    ["Interviews", count("INTERVIEW")],
-    ["Offers", count("OFFER")],
-    ["Response rate", rate],
-  ] as const;
-
   return (
-    <div className="flex flex-col gap-6">
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {stats.map(([label, value]) => (
-          <div key={label} className="rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
-            <dt className="text-xs uppercase tracking-wide text-zinc-500">{label}</dt>
-            <dd className="text-2xl font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {total === 0 && (
-        <section className="rounded-lg border border-dashed border-zinc-300 p-6 dark:border-zinc-700">
-          <h2 className="font-semibold">No applications yet</h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Applications appear here after you sync Gmail: use the Sync Gmail button above. If you
-            applied somewhere that never sent an email, add it by hand.
+    <>
+      <div className="flex flex-wrap items-center gap-4">
+        <p className="min-w-56 flex-1 font-mono text-[13px] text-ink-2">
+          {total === 0
+            ? "No applications yet"
+            : `${active} active · ${interviews} ${interviews === 1 ? "interview" : "interviews"} · ${rate} response`}
+        </p>
+        {/* With an empty board the empty state carries this message instead, so it is said once. */}
+        {unclassified > 0 && total > 0 && (
+          <p className="inline-flex items-center gap-2 rounded-full border border-warn-line bg-warn-bg px-3 py-1 text-[13px] font-medium text-warn-ink">
+            {unclassified} synced {unclassified === 1 ? "email" : "emails"} waiting to be classified
+            {!configured && " · Add ANTHROPIC_API_KEY to .env to classify them"}
           </p>
-        </section>
+        )}
+        <AddApplication />
+      </div>
+      {total === 0 ? <EmptyState unclassified={unclassified} classifierConfigured={configured} /> : <Board cards={cards} />}
+      {openId && (
+        <Drawer key={openId}>
+          <Suspense fallback={<p className="p-6 text-ink-3">Loading...</p>}>
+            <ApplicationDetail userId={userId} id={openId} inDrawer />
+          </Suspense>
+        </Drawer>
       )}
-
-      <AddApplicationForm />
-      <Board cards={cards} />
-    </div>
+    </>
   );
 }

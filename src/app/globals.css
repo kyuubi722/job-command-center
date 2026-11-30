@@ -1,48 +1,146 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Design tokens from the approved redesign. Light theme only. */
+@theme {
+  --color-canvas: #fafaf9;
+  --color-surface: #ffffff;
+  --color-sunken: #f5f5f4;
+  --color-hover: #efeeec;
+  --color-segment: #f0efed;
+  --color-line: #e7e5e4;
+  --color-line-strong: #d6d3d1;
+  --color-ink: #1c1917;
+  --color-ink-2: #57534e;
+  --color-ink-3: #6b645f;
+  --color-accent: #4f46e5;
+  --color-accent-hover: #4338ca;
+  --color-accent-ink: #4338ca;
+  --color-accent-soft: #eef2ff;
+  --color-avatar-bg: #e0e7ff;
+  --color-avatar-ink: #3730a3;
+  --color-warn-bg: #fef3c7;
+  --color-warn-line: #fcd34d;
+  --color-warn-ink: #92400e;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fff1f2;
+  --color-danger-line: #fecdd3;
+  --color-danger-ink: #9f1239;
+  --color-ok: #10b981;
+  --color-ok-light: #34d399;
+  --color-toast: #1c1917;
+
+  --color-status-applied: #a8a29e;
+  --color-status-screening: #0ea5e9;
+  --color-status-interview: #8b5cf6;
+  --color-status-offer: #10b981;
+  --color-status-rejected: #f43f5e;
+  --color-status-ghosted: #f59e0b;
+
+  --radius-chip: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.05);
+  --shadow-card-hover: 0 4px 12px rgba(28, 25, 23, 0.1);
+  --shadow-lift: 0 14px 28px rgba(28, 25, 23, 0.18);
+  --shadow-drawer: -12px 0 32px rgba(28, 25, 23, 0.12);
+  --shadow-menu: 0 8px 24px rgba(28, 25, 23, 0.14);
+  --shadow-toast: 0 8px 24px rgba(28, 25, 23, 0.2);
+  --shadow-panel: 0 1px 2px rgba(28, 25, 23, 0.05), 0 12px 32px rgba(28, 25, 23, 0.06);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
 }
 
-:root { color-scheme: light dark; }
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+dialog.drawer {
+  animation: slide-in 0.18s ease-out;
+}
+dialog.drawer::backdrop,
+dialog.modal::backdrop {
+  background: rgba(28, 25, 23, 0.45);
+  animation: fade-in 0.18s ease-out;
+}
+dialog.modal {
+  animation: pop-in 0.16s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 @layer components {
   .btn-primary,
   .btn-secondary,
   .btn-danger {
-    @apply inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-control px-3.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
-    @apply bg-blue-600 text-white hover:bg-blue-700;
+    @apply bg-accent text-white hover:bg-accent-hover;
   }
   .btn-secondary {
-    @apply border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800;
+    @apply border border-line-strong bg-surface text-ink hover:bg-sunken;
   }
   .btn-danger {
-    @apply bg-red-600 text-white hover:bg-red-700;
+    @apply bg-danger text-white hover:bg-red-800;
   }
   .field {
-    @apply w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100;
+    @apply w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-sm text-ink;
   }
+  .label {
+    @apply text-xs font-medium text-ink-2;
+  }
+  .ibtn {
+    @apply inline-flex size-9 cursor-pointer items-center justify-center rounded-control text-ink-2 transition-colors hover:bg-sunken;
+  }
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
 }
