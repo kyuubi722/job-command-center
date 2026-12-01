@@ -9,6 +9,7 @@ export const STATUS_ORDER: ApplicationStatus[] = [
   "OFFER",
   "REJECTED",
   "GHOSTED",
+  "TALENT_NETWORK",
 ];
 
 export function isStatus(value: unknown): value is ApplicationStatus {

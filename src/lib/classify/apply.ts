@@ -65,6 +65,14 @@ async function findFollowUpTarget(tx: Tx, userId: string, m: Message, c: Classif
   return sameCompany.find((a) => isOpenBefore(a, m));
 }
 
+/** Talent-network card for the same company: same role, or either side has no role. One card per company + role. */
+function findTalentNetworkTarget(c: Classification, talentApps: App[]): App | undefined {
+  const company = normalizeCompany(c.company!);
+  const sameCompany = talentApps.filter((a) => normalizeCompany(a.company) === company).sort(byRecency);
+  if (!c.role) return sameCompany[0];
+  return sameCompany.find((a) => normalizeRole(a.role) === normalizeRole(c.role!)) ?? sameCompany.find((a) => isUnspecified(a.role));
+}
+
 /**
  * An out-of-order receipt (synced after a newer follow-up created the card): the company's most recent card with
  * no APPLIED event, last touched after this receipt, and a compatible role.
@@ -95,10 +103,15 @@ async function apply(userId: string, m: Message, { classification: c, provider, 
     }
     // A message already recorded as an event (e.g. a retry) stays on its application.
     const existing = await tx.emailEvent.findUnique({ where: { gmailMessageId: m.gmailMessageId } });
-    const apps = await tx.application.findMany({ where: { userId } });
-    let app: (typeof apps)[number] | undefined = existing ? apps.find((a) => a.id === existing.applicationId) : undefined;
+    const allApps = await tx.application.findMany({ where: { userId } });
+    // Talent-network cards are invisible to follow-ups and receipts for real applications.
+    const apps = allApps.filter((a) => a.status !== "TALENT_NETWORK");
+    let app: App | undefined = existing ? allApps.find((a) => a.id === existing.applicationId) : undefined;
+    if (!app && c.status === "TALENT_NETWORK") {
+      app = findTalentNetworkTarget(c, allApps.filter((a) => a.status === "TALENT_NETWORK"));
+    }
     // A receipt (APPLIED) marks a fresh application unless a newer follow-up already created its card.
-    if (!app) app = c.status !== "APPLIED" ? await findFollowUpTarget(tx, userId, m, c, apps) : await findLateReceiptTarget(tx, m, c, apps);
+    else if (!app) app = c.status !== "APPLIED" ? await findFollowUpTarget(tx, userId, m, c, apps) : await findLateReceiptTarget(tx, m, c, apps);
 
     let outcome: "created" | "updated";
     if (!app) {

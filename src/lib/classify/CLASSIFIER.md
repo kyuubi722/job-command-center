@@ -17,6 +17,7 @@ When `isJobRelated` is true, `status` is the stage the email puts the applicatio
 - **INTERVIEW**: an interview is offered or being scheduled. Typical phrasings: "we would like to invite you to interview", "please pick a time", "your interview is confirmed for", panel or onsite details.
 - **OFFER**: an offer is made. Typical phrasings: "we are pleased to offer you the position", "attached is your offer letter", compensation and start-date details.
 - **REJECTED**: the application is declined, including politely worded rejections. Typical phrasings: "we will not be moving forward", "we have decided to pursue other candidates", "unfortunately", "the position has been filled", "we regret to inform you".
+- **TALENT_NETWORK**: the recipient joined or was added to a company's talent network, talent pool or talent community, including a talent-network "application" (for example a role named "... Talent Network", typically via career fairs). Typical mail: "welcome to our talent network", "let's connect", GDPR or profile-storage notices from the network. It is never APPLIED, because it is not an application for a specific role.
 - **GHOSTED**: never choose this for an email. It is set elsewhere when time passes with no reply. Use it only if the email itself says the process was closed because of no response.
 
 When `isJobRelated` is false, `status` is null.
@@ -26,7 +27,6 @@ When `isJobRelated` is false, `status` is null.
 - Job alerts and newsletters, such as "12 new jobs for you", "jobs matching your search", weekly digests from job boards.
 - Marketing and promotional mail, including from job boards, recruiters' companies or training providers.
 - Recruiter cold outreach where the recipient has not applied.
-- Talent-network and talent-community mail: "welcome to our talent network", "let's connect", privacy notices about storing a profile. Joining a talent pool is not applying for a role, even when it comes from an applicant tracking system.
 - Shop, delivery and account mail that happens to use words like "offer", "next steps" or "application" (discount offers, order updates, "next steps for your order", app or loan applications).
 
 ## Company and role
@@ -39,6 +39,7 @@ When `isJobRelated` is false, `status` is null.
 - A receipt that says "we can't reach out to every applicant" or "only shortlisted candidates will be contacted" is **APPLIED**, not REJECTED. It describes how the company will follow up; it does not decline the application.
 - A subject like "Next steps for your application" over a plain receipt body ("we received your application and will review it") is **APPLIED**. Judge by the body, not the subject.
 - A rejection sent under a "Thank you for applying" subject is **REJECTED**. If the body says the company is not moving forward, the subject does not matter.
+- A "Thank you for applying" receipt where the role is a talent network (for example "POLIJobs - Talent Network" or "ElectroFEST - Talent Network") is **TALENT_NETWORK**, not APPLIED. The subject does not matter; the role is a network, not a job.
 - Non-English emails (for example Romanian) are classified exactly the same way, by what the body means. Keep company and role as written in the email.
 
 ## Response

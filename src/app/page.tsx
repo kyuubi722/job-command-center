@@ -8,7 +8,7 @@ import { AddApplication } from "@/components/add-application";
 import { EmptyState } from "@/components/empty-state";
 import { Drawer } from "@/components/drawer";
 import { ApplicationDetail } from "@/components/application-detail";
-import { STATUS_ORDER } from "@/components/status";
+import { STATUS_ORDER, summarize } from "@/components/status";
 
 // The Board/Table toggle from the mockup is intentionally absent: there is no table view yet.
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -44,11 +44,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   });
 
   const total = cards.length;
-  const count = (s: string) => cards.filter((c) => c.status === s).length;
-  const active = count("APPLIED") + count("SCREENING") + count("INTERVIEW");
-  const interviews = count("INTERVIEW");
-  const responded = cards.filter((c) => c.status !== "APPLIED").length;
-  const rate = total ? `${Math.round((responded / total) * 100)}%` : "-";
+  const { active, interviews, rate } = summarize(cards.map((c) => c.status));
 
   return (
     <>

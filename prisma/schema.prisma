@@ -66,6 +66,7 @@ enum ApplicationStatus {
   OFFER
   REJECTED
   GHOSTED
+  TALENT_NETWORK
 }
 
 model Application {

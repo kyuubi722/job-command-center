@@ -21,6 +21,9 @@ describe("validateClassification", () => {
   it("accepts a valid result and trims names", () => {
     expect(validateClassification({ ...ok, company: "  Northwind " }).company).toBe("Northwind");
   });
+  it("accepts TALENT_NETWORK as a job-related status", () => {
+    expect(validateClassification({ ...ok, status: "TALENT_NETWORK" }).status).toBe("TALENT_NETWORK");
+  });
   it("turns empty names into null", () => {
     expect(validateClassification({ ...ok, role: " " }).role).toBeNull();
   });

@@ -233,3 +233,54 @@ describe("classifyPending", () => {
     });
   });
 });
+
+describe("talent networks", () => {
+  const tn = (company = "Siemens Energy", role: string | null = "ElectroFEST - Talent Network") => res(cls("TALENT_NETWORK", company, role));
+
+  it("creates a TALENT_NETWORK card, not APPLIED, for a talent-network receipt", async () => {
+    db.inbox = [msg("1", 1)];
+    await classifyPending("u1", { classify: async () => tn() });
+    expect(db.apps).toHaveLength(1);
+    expect(db.apps[0].status).toBe("TALENT_NETWORK");
+    expect(db.apps[0].appliedAt).toBeNull();
+  });
+
+  it("makes one card for two talent-network mails from the same company and role", async () => {
+    db.inbox = [msg("1", 1), msg("2", 4)];
+    const r = await classifyPending("u1", { classify: async () => tn() });
+    expect(r).toMatchObject({ created: 1, updated: 1 });
+    expect(db.apps).toHaveLength(1);
+    expect(db.events).toHaveLength(2);
+  });
+
+  it("folds a role-less welcome mail into the company's talent-network card", async () => {
+    db.inbox = [msg("1", 1), msg("2", 4)];
+    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(tn("siemens energy", null));
+    await classifyPending("u1", { classify });
+    expect(db.apps).toHaveLength(1);
+  });
+
+  it("keeps a real receipt at the same company as a separate APPLIED card", async () => {
+    db.inbox = [msg("1", 1), msg("2", 4)];
+    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(res(cls("APPLIED", "Siemens Energy", "Backend Engineer")));
+    await classifyPending("u1", { classify });
+    expect(db.apps.map((a) => a.status).sort()).toEqual(["APPLIED", "TALENT_NETWORK"]);
+  });
+
+  it("never attaches a follow-up rejection to a talent-network card", async () => {
+    db.inbox = [msg("1", 1), msg("2", 4)];
+    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(res(cls("REJECTED", "Siemens Energy", null)));
+    await classifyPending("u1", { classify });
+    expect(db.apps).toHaveLength(2);
+    expect(db.apps.find((a) => a.status === "TALENT_NETWORK")).toBeDefined();
+    expect(db.apps.find((a) => a.status === "REJECTED")).toBeDefined();
+  });
+
+  it("keeps the manual-status guard on a talent-network card", async () => {
+    db.apps = [{ id: "a0", userId: "u1", company: "Siemens Energy", role: "ElectroFEST - Talent Network", status: "TALENT_NETWORK", statusManuallySet: true, lastEventAt: new Date(Date.UTC(2026, 10, 1)) }];
+    db.inbox = [msg("1", 5)];
+    await classifyPending("u1", { classify: async () => tn() });
+    expect(db.apps).toHaveLength(1);
+    expect(db.apps[0].status).toBe("TALENT_NETWORK");
+  });
+});
