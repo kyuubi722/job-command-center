@@ -33,10 +33,10 @@ export const ATS_DOMAINS = [
  */
 export const JOB_BOARD_DOMAINS = ["ejobs.ro", "ejobsesp.ro", "bestjobs.eu", "hipo.ro"];
 
-/** Subject terms (normalized) that mark an application-related email from a job board. */
 /** Application-mailbox senders on job boards (e.g. "aplicari@..."): always application mail. */
 const BOARD_APPLICATION_SENDER = /(^|[<\s"])(aplicari|applications?|candidaturi)@/i;
 
+/** Subject terms (normalized) that mark an application-related email from a job board. */
 const BOARD_APPLICATION_SUBJECT = /\b(aplic\w*|candidatur\w*|interviu\w*|application|applied|interview)\b/;
 
 /**
