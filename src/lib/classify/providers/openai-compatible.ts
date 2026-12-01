@@ -1,8 +1,9 @@
 import { buildUserContent, loadClassifierPrompt, type EmailInput } from "../prompt";
 import { CLASSIFICATION_JSON_SCHEMA } from "../schema";
-import { parseJsonOutput, ProviderError, timeoutMs, type ClassifierProvider, type Env } from "./types";
+import { parseJsonOutput, ProviderError, RateLimitError, rateLimitWaitMs, timeoutMs, type ClassifierProvider, type Env } from "./types";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+const MAX_OUTPUT_TOKENS = 1024;
 export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
 
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
@@ -20,6 +21,8 @@ export type OpenAICompatibleConfig = {
   apiKey: string | undefined;
   model: string;
   mode: ResponseMode;
+  /** Sent as reasoning_effort; only for models that reason (gpt-oss). */
+  reasoningEffort?: "low" | "medium" | "high";
   timeoutMs: number;
   fetch?: typeof fetch;
 };
@@ -48,7 +51,10 @@ export function createOpenAICompatibleProvider(cfg: OpenAICompatibleConfig): Cla
         headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey}` },
         body: JSON.stringify({
           model: cfg.model,
-          max_tokens: 4096, // headroom for reasoning models, which spend tokens before the answer
+          // Providers count the requested max toward rate limits, so keep it small: the answer is ~40 tokens
+          // and reasoning tokens (gpt-oss, low effort) come out of the same budget.
+          max_tokens: MAX_OUTPUT_TOKENS,
+          ...(cfg.reasoningEffort ? { reasoning_effort: cfg.reasoningEffort } : {}),
           messages: [
             { role: "system", content: system },
             { role: "user", content: buildUserContent(email) },
@@ -57,6 +63,7 @@ export function createOpenAICompatibleProvider(cfg: OpenAICompatibleConfig): Cla
         }),
         signal: AbortSignal.timeout(cfg.timeoutMs),
       });
+      if (res.status === 429) throw new RateLimitError(rateLimitWaitMs(res.headers));
       if (!res.ok) throw new ProviderError(`HTTP ${res.status}`);
       let data: ChatResponse;
       try {
@@ -98,6 +105,7 @@ export function createGroqProvider(env: Env = process.env, fetchImpl?: typeof fe
     apiKey: env.GROQ_API_KEY,
     model,
     mode: GROQ_JSON_SCHEMA_MODELS.test(model) ? "json_schema" : "json_object",
+    reasoningEffort: /^openai\/gpt-oss-/.test(model) ? "low" : undefined,
     timeoutMs: timeoutMs(env),
     fetch: fetchImpl,
   });

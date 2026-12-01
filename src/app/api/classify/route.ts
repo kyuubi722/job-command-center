@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     userIds = [session!.user!.id!];
   }
 
-  const totals: ClassifyResult = { classified: 0, updated: 0, created: 0, unrelated: 0, unmatched: 0, failed: 0 };
+  const totals: ClassifyResult = { classified: 0, updated: 0, created: 0, unrelated: 0, unmatched: 0, failed: 0, deferred: 0 };
   for (const userId of userIds) {
     const r = await classifyPending(userId);
     for (const k of Object.keys(totals) as (keyof ClassifyResult)[]) totals[k] += r[k];

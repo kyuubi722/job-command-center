@@ -22,7 +22,11 @@ vi.mock("@/lib/prisma", () => {
       update: async ({ where, data }: Row) => Object.assign(db.apps.find((a) => a.id === where.id)!, data),
     },
     emailEvent: {
-      findMany: async ({ where }: Row) => db.events.filter((e) => where.gmailMessageId.in.includes(e.gmailMessageId)),
+      findMany: async ({ where }: Row) =>
+        db.events
+          .filter((e) => !where.gmailMessageId || where.gmailMessageId.in.includes(e.gmailMessageId))
+          .filter((e) => !where.applicationId || where.applicationId.in.includes(e.applicationId))
+          .filter((e) => !where.classifiedStatus || e.classifiedStatus === where.classifiedStatus),
       findUnique: async ({ where }: Row) => db.events.find((e) => e.gmailMessageId === where.gmailMessageId) ?? null,
       create: async ({ data }: Row) => db.events.push(data),
     },
@@ -31,6 +35,7 @@ vi.mock("@/lib/prisma", () => {
 });
 
 import { classifyPending } from "./apply";
+import { AllProvidersFailedError } from "./classifier";
 import type { Classification } from "./schema";
 
 function msg(id: string, day: number): Row {
@@ -50,6 +55,32 @@ beforeEach(() => {
 });
 
 describe("classifyPending", () => {
+  it("stops the batch after 3 consecutive rate-limit failures and counts deferred", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    db.inbox = [1, 2, 3, 4, 5, 6, 7].map((d) => msg(String(d), d));
+    const limited = () => new AllProvidersFailedError([{ provider: "groq", reason: "HTTP 429", rateLimited: true }]);
+    const classify = vi.fn()
+      .mockResolvedValueOnce(res(cls("APPLIED")))
+      .mockRejectedValue(limited());
+    const r = await classifyPending("u1", { classify });
+    expect(classify).toHaveBeenCalledTimes(4);
+    expect(r).toMatchObject({ classified: 1, failed: 3, deferred: 3 });
+    expect(db.inbox.filter((m) => m.processedAt === null)).toHaveLength(6);
+  });
+
+  it("does not stop on non-consecutive rate-limit failures", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    db.inbox = [1, 2, 3, 4, 5].map((d) => msg(String(d), d));
+    const limited = () => new AllProvidersFailedError([{ provider: "groq", reason: "HTTP 429", rateLimited: true }]);
+    const classify = vi.fn()
+      .mockRejectedValueOnce(limited()).mockRejectedValueOnce(limited())
+      .mockResolvedValueOnce(res(cls("APPLIED")))
+      .mockRejectedValueOnce(limited()).mockRejectedValueOnce(limited());
+    const r = await classifyPending("u1", { classify });
+    expect(r).toMatchObject({ classified: 1, failed: 4, deferred: 0 });
+  });
+
   it("creates an application and an event, then matches by normalized company and role", async () => {
     db.inbox = [msg("1", 1), msg("2", 5)];
     const classify = vi.fn().mockResolvedValueOnce(res(cls("APPLIED"))).mockResolvedValueOnce(res(cls("INTERVIEW", "northwind", "backend  engineer")));
@@ -156,6 +187,49 @@ describe("classifyPending", () => {
       expect(second.classified).toBe(0);
       expect(db.apps).toHaveLength(2);
       expect(db.events).toHaveLength(2);
+    });
+  });
+
+  describe("unspecified role and out-of-order mail", () => {
+    const run = (m: Row, c: Classification) => {
+      db.inbox.push(m);
+      return classifyPending("u1", { classify: async () => res(c) });
+    };
+
+    it("fills the role on the unspecified card when a later follow-up names one (Google)", async () => {
+      await run(msg("1", 4), cls("APPLIED", "Google", null));
+      await run(msg("2", 10), cls("REJECTED", "Google", "Software Engineering Intern"));
+      expect(db.apps).toHaveLength(1);
+      expect(db.apps[0]).toMatchObject({ status: "REJECTED", role: "Software Engineering Intern" });
+    });
+
+    it("attaches an older receipt to the card a newer rejection created (CEC Bank)", async () => {
+      await run(msg("1", 17), cls("REJECTED", "CEC Bank", null));
+      await run(msg("2", 13), cls("APPLIED", "CEC Bank", null));
+      expect(db.apps).toHaveLength(1);
+      expect(db.apps[0].status).toBe("REJECTED");
+      expect(db.events).toHaveLength(2);
+      expect(db.apps[0].appliedAt).toEqual(new Date(Date.UTC(2026, 10, 13)));
+    });
+
+    it("still creates 2 cards for two in-order receipts from the same company", async () => {
+      await run(msg("1", 1), cls("APPLIED", "Google", null));
+      await run(msg("2", 3), cls("APPLIED", "Google", null));
+      expect(db.apps).toHaveLength(2);
+    });
+
+    it("creates a new card for a receipt newer than the follow-up card", async () => {
+      await run(msg("1", 5), cls("REJECTED", "Google", null));
+      await run(msg("2", 9), cls("APPLIED", "Google", null));
+      expect(db.apps).toHaveLength(2);
+    });
+
+    it("does not overwrite a real role on the card", async () => {
+      await run(msg("1", 1), cls("APPLIED", "Google", "Backend Engineer"));
+      await run(msg("2", 5), cls("INTERVIEW", "Google", "Backend Engineer"));
+      expect(db.apps[0].role).toBe("Backend Engineer");
+      await run(msg("3", 3), cls("APPLIED", "Google", "Other Role"));
+      expect(db.apps.find((a) => a.id === "a1")!.role).toBe("Backend Engineer");
     });
   });
 });

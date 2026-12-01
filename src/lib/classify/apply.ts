@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { classifyEmail, type ClassifyOutcome } from "./classifier";
+import { classifyEmail, isRateLimited, type ClassifyOutcome } from "./classifier";
 import { normalizeCompany, normalizeRole } from "./normalize";
 import type { Classification } from "./schema";
 import type { EmailInput } from "./prompt";
@@ -11,10 +11,15 @@ export type ClassifyResult = {
   unrelated: number;
   unmatched: number;
   failed: number;
+  /** Messages not attempted because the batch stopped on rate limits; they stay pending for the next run. */
+  deferred: number;
 };
 
 type Classify = (email: EmailInput) => Promise<ClassifyOutcome>;
 type Message = Awaited<ReturnType<typeof loadPending>>[number];
+
+/** Consecutive all-providers-rate-limited failures after which a batch gives up. */
+export const RATE_LIMIT_BATCH_STOP = 3;
 
 const UNSPECIFIED_ROLE = "Unspecified role";
 
@@ -31,6 +36,11 @@ type App = Awaited<ReturnType<Tx["application"]["findMany"]>>[number];
 
 const byRecency = (a: App, b: App) => +(b.lastEventAt ?? 0) - +(a.lastEventAt ?? 0);
 
+const isOpenBefore = (a: App, m: Message) =>
+  a.status !== "REJECTED" && a.status !== "OFFER" && (a.appliedAt ?? a.lastEventAt ?? m.receivedAt) <= m.receivedAt;
+
+const isUnspecified = (role: string) => role === UNSPECIFIED_ROLE;
+
 /** Picks the application a follow-up belongs to: same Gmail thread, then company + role, then the company's latest open one. */
 async function findFollowUpTarget(tx: Tx, userId: string, m: Message, c: Classification, apps: App[]): Promise<App | undefined> {
   // EmailEvent has no threadId, so reach it through InboxMessage (shared gmailMessageId).
@@ -45,10 +55,30 @@ async function findFollowUpTarget(tx: Tx, userId: string, m: Message, c: Classif
   }
   const company = normalizeCompany(c.company!);
   const sameCompany = apps.filter((a) => normalizeCompany(a.company) === company).sort(byRecency);
-  if (c.role) return sameCompany.find((a) => normalizeRole(a.role) === normalizeRole(c.role!));
-  return sameCompany.find(
-    (a) => a.status !== "REJECTED" && a.status !== "OFFER" && (a.appliedAt ?? a.lastEventAt ?? m.receivedAt) <= m.receivedAt,
-  );
+  if (c.role) {
+    // Unspecified role is a wildcard: with no exact role match, adopt the latest open card that has none.
+    return (
+      sameCompany.find((a) => normalizeRole(a.role) === normalizeRole(c.role!)) ??
+      sameCompany.find((a) => isUnspecified(a.role) && isOpenBefore(a, m))
+    );
+  }
+  return sameCompany.find((a) => isOpenBefore(a, m));
+}
+
+/**
+ * An out-of-order receipt (synced after a newer follow-up created the card): the company's most recent card with
+ * no APPLIED event, last touched after this receipt, and a compatible role.
+ */
+async function findLateReceiptTarget(tx: Tx, m: Message, c: Classification, apps: App[]): Promise<App | undefined> {
+  const company = normalizeCompany(c.company!);
+  const candidates = apps
+    .filter((a) => normalizeCompany(a.company) === company && a.lastEventAt && a.lastEventAt > m.receivedAt)
+    .filter((a) => !c.role || isUnspecified(a.role) || normalizeRole(a.role) === normalizeRole(c.role))
+    .sort(byRecency);
+  if (candidates.length === 0) return undefined;
+  const events = await tx.emailEvent.findMany({ where: { applicationId: { in: candidates.map((a) => a.id) }, classifiedStatus: "APPLIED" } });
+  const applied = new Set(events.map((e) => e.applicationId));
+  return candidates.find((a) => !applied.has(a.id));
 }
 
 /** Records one classification in a single transaction, so a message is never half-applied. */
@@ -67,8 +97,8 @@ async function apply(userId: string, m: Message, { classification: c, provider, 
     const existing = await tx.emailEvent.findUnique({ where: { gmailMessageId: m.gmailMessageId } });
     const apps = await tx.application.findMany({ where: { userId } });
     let app: (typeof apps)[number] | undefined = existing ? apps.find((a) => a.id === existing.applicationId) : undefined;
-    // A receipt (APPLIED) always marks a fresh application; only follow-ups attach to an existing one.
-    if (!app && c.status !== "APPLIED") app = await findFollowUpTarget(tx, userId, m, c, apps);
+    // A receipt (APPLIED) marks a fresh application unless a newer follow-up already created its card.
+    if (!app) app = c.status !== "APPLIED" ? await findFollowUpTarget(tx, userId, m, c, apps) : await findLateReceiptTarget(tx, m, c, apps);
 
     let outcome: "created" | "updated";
     if (!app) {
@@ -91,6 +121,9 @@ async function apply(userId: string, m: Message, { classification: c, provider, 
           // Never overwrite a status the user set by hand; an older email never rolls a newer one back.
           ...(!app.statusManuallySet && isNewest ? { status: c.status } : {}),
           ...(isNewest ? { lastEventAt: m.receivedAt } : {}),
+          // A receipt dates the application, even when it arrives after the follow-up that created the card.
+          ...(c.status === "APPLIED" && (!app.appliedAt || app.appliedAt > m.receivedAt) ? { appliedAt: m.receivedAt } : {}),
+          ...(c.role && isUnspecified(app.role) ? { role: c.role } : {}),
         },
       });
       outcome = "updated";
@@ -125,8 +158,10 @@ export async function classifyPending(
   opts: { classify?: Classify; limit?: number } = {},
 ): Promise<ClassifyResult> {
   const classify = opts.classify ?? ((email: EmailInput) => classifyEmail(email));
-  const result: ClassifyResult = { classified: 0, updated: 0, created: 0, unrelated: 0, unmatched: 0, failed: 0 };
-  for (const m of await loadPending(userId, opts.limit ?? 100)) {
+  const result: ClassifyResult = { classified: 0, updated: 0, created: 0, unrelated: 0, unmatched: 0, failed: 0, deferred: 0 };
+  const pending = await loadPending(userId, opts.limit ?? 100);
+  let rateLimitedRun = 0;
+  for (const [i, m] of pending.entries()) {
     try {
       const outcome = await classify({
         from: m.fromName ? `${m.fromName} <${m.fromAddress}>` : m.fromAddress,
@@ -137,9 +172,16 @@ export async function classifyPending(
       const applied = await apply(userId, m, outcome);
       result.classified++;
       result[applied]++;
+      rateLimitedRun = 0;
     } catch (err) {
       console.error(`classify failed for inbox message ${m.id}:`, err instanceof Error ? err.message : err);
       result.failed++;
+      rateLimitedRun = isRateLimited(err) ? rateLimitedRun + 1 : 0;
+      if (rateLimitedRun >= RATE_LIMIT_BATCH_STOP) {
+        result.deferred = pending.length - i - 1;
+        console.warn(`classify: rate limited ${rateLimitedRun} times in a row; deferring ${result.deferred} messages to the next run`);
+        break;
+      }
     }
   }
   return result;
