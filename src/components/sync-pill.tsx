@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BATCH_SIZE, PAUSED_TEXT, classifyInBatches, type BatchResult } from "./classify-loop";
 
 type Phase =
   | { kind: "idle" }
-  | { kind: "syncing" }
+  | { kind: "syncing"; label?: string }
+  | { kind: "paused" }
   | { kind: "reauth" }
   | { kind: "error"; text: string };
 
@@ -80,20 +82,38 @@ export function SyncPill({
         return;
       }
       const synced = (await res.json().catch(() => null)) as { stored?: number } | null;
-      // Classification runs after sync; a failure here leaves messages unprocessed for the next run.
-      // The server flag skips a doomed call; a 503 covers the flag going stale.
-      const cls = classifierConfigured ? await fetch("/api/classify", { method: "POST" }).catch(() => null) : null;
-      const c = cls?.ok ? ((await cls.json()) as { created: number; updated: number }) : null;
-      const notConfigured = !classifierConfigured || cls?.status === 503;
+      // Classification runs after sync, in small batches so cards appear as they are created.
+      // A failure leaves messages unprocessed for the next run. The server flag skips a doomed call; a 503 covers it going stale.
       const n = synced?.stored;
+      let outcome: Awaited<ReturnType<typeof classifyInBatches>> | null = null;
+      if (classifierConfigured) {
+        outcome = await classifyInBatches(
+          async () => {
+            const cls = await fetch("/api/classify", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ limit: BATCH_SIZE }),
+            }).catch(() => null);
+            if (cls?.status === 503) return "not_configured";
+            if (!cls?.ok) return null;
+            const batch = (await cls.json().catch(() => null)) as BatchResult | null;
+            router.refresh();
+            return batch;
+          },
+          ({ done, total }) => setPhase({ kind: "syncing", label: `Classifying ${done} of ${total}…` }),
+        );
+      }
+      const notConfigured = !classifierConfigured || (outcome?.kind === "error" && outcome.notConfigured);
       setNow(Date.now());
-      setPhase({ kind: "idle" });
+      setPhase(outcome?.kind === "paused" ? { kind: "paused" } : { kind: "idle" });
       setToast(
-        c
-          ? `${c.created} new · ${c.updated} updated`
+        outcome && outcome.kind !== "error"
+          ? `${outcome.created} new · ${outcome.updated} updated`
           : notConfigured
             ? `Synced${typeof n === "number" ? ` ${n} ${n === 1 ? "email" : "emails"}` : ""} · classification not configured`
-            : "Synced · classification failed",
+            : outcome && (outcome.created > 0 || outcome.updated > 0)
+              ? `${outcome.created} new · ${outcome.updated} updated · classification interrupted`
+              : "Synced · classification failed",
       );
       router.refresh();
     } catch {
@@ -145,7 +165,7 @@ export function SyncPill({
           </span>
         </span>
       )}
-      {(phase.kind === "idle" || phase.kind === "syncing") && (
+      {(phase.kind === "idle" || phase.kind === "syncing" || phase.kind === "paused") && (
         <span className={`${pill} border-line bg-surface pr-1.5 font-normal text-ink-2`}>
           {phase.kind === "syncing" ? (
             <>
@@ -159,13 +179,13 @@ export function SyncPill({
               >
                 <path d="M12 3a9 9 0 1 0 9 9" />
               </svg>
-              <span className="pr-1.5">Syncing…</span>
+              <span className="pr-1.5">{phase.label ?? "Syncing…"}</span>
             </>
           ) : (
             <>
               <span className="size-1.5 rounded-full bg-ok" aria-hidden />
               <span suppressHydrationWarning>
-                {synced ? `Synced ${relative(synced, now)}` : "Not synced yet"}
+                {phase.kind === "paused" ? PAUSED_TEXT : synced ? `Synced ${relative(synced, now)}` : "Not synced yet"}
               </span>
               <button
                 type="button"

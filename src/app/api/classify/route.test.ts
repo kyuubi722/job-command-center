@@ -6,14 +6,17 @@ vi.mock("@/lib/classify", async () => ({
   classifyPending,
 }));
 vi.mock("@/lib/auth", () => ({ auth: async () => ({ user: { id: "u1" } }) }));
-vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+const count = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/prisma", () => ({ prisma: { inboxMessage: { count } } }));
 
 import { POST } from "./route";
 import { isClassifierConfigured } from "@/lib/classify/config";
+import { parseLimit } from "@/lib/classify/limit";
 
 afterEach(() => {
   vi.unstubAllEnvs();
   classifyPending.mockReset();
+  count.mockReset();
 });
 
 describe("isClassifierConfigured", () => {
@@ -39,5 +42,43 @@ describe("POST /api/classify without a credential", () => {
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "classifier_not_configured" });
     expect(classifyPending).not.toHaveBeenCalled();
+  });
+});
+
+describe("parseLimit", () => {
+  it("clamps to 1..20 and truncates", () => {
+    expect(parseLimit(0)).toBe(1);
+    expect(parseLimit(-5)).toBe(1);
+    expect(parseLimit(3)).toBe(3);
+    expect(parseLimit(2.9)).toBe(2);
+    expect(parseLimit(500)).toBe(20);
+    expect(parseLimit("7")).toBe(7);
+  });
+  it("ignores missing or invalid values", () => {
+    for (const v of [undefined, null, "", "abc", NaN, Infinity, {}]) expect(parseLimit(v)).toBeUndefined();
+  });
+});
+
+describe("POST /api/classify batching", () => {
+  const result = { classified: 3, updated: 1, created: 2, unrelated: 0, unmatched: 0, failed: 0, deferred: 0 };
+  const post = (url: string, body?: unknown) => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "k");
+    classifyPending.mockResolvedValue(result);
+    count.mockResolvedValue(5);
+    return POST(new Request(url, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) }));
+  };
+
+  it("passes a clamped body limit and returns remaining", async () => {
+    const res = await post("http://x/api/classify", { limit: 99 });
+    expect(classifyPending).toHaveBeenCalledWith("u1", { limit: 20 });
+    expect(await res.json()).toMatchObject({ ...result, remaining: 5 });
+  });
+  it("accepts a query limit", async () => {
+    await post("http://x/api/classify?limit=0");
+    expect(classifyPending).toHaveBeenCalledWith("u1", { limit: 1 });
+  });
+  it("leaves the default when no limit is given", async () => {
+    await post("http://x/api/classify");
+    expect(classifyPending).toHaveBeenCalledWith("u1", { limit: undefined });
   });
 });

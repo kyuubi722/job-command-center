@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { parseLimit } from "@/lib/classify/limit";
 import { classifyPending, isClassifierConfigured, type ClassifyResult } from "@/lib/classify";
 
 export const maxDuration = 300;
@@ -27,6 +28,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "classifier_not_configured" }, { status: 503 });
   }
 
+  // Optional batch size (JSON body or ?limit=); cron calls without one keep the default.
+  const body = (await req.json().catch(() => null)) as { limit?: unknown } | null;
+  const limit = parseLimit(body?.limit) ?? parseLimit(new URL(req.url).searchParams.get("limit"));
+
   let userIds: string[];
   if (cron) {
     const users = await prisma.inboxMessage.findMany({
@@ -41,9 +46,11 @@ export async function POST(req: Request) {
   }
 
   const totals: ClassifyResult = { classified: 0, updated: 0, created: 0, unrelated: 0, unmatched: 0, failed: 0, deferred: 0 };
+  let remaining = 0;
   for (const userId of userIds) {
-    const r = await classifyPending(userId);
+    const r = await classifyPending(userId, { limit });
     for (const k of Object.keys(totals) as (keyof ClassifyResult)[]) totals[k] += r[k];
+    remaining += await prisma.inboxMessage.count({ where: { userId, processedAt: null } });
   }
-  return NextResponse.json({ users: userIds.length, ...totals });
+  return NextResponse.json({ users: userIds.length, ...totals, remaining });
 }
