@@ -32,7 +32,8 @@ export function Board({ cards }: { cards: CardData[] }) {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<ApplicationStatus | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<Set<ApplicationStatus>>(new Set());
+  // Columns the user has flipped away from their default (open, or collapsed for COLLAPSED_BY_DEFAULT).
+  const [toggled, setToggled] = useState<Set<ApplicationStatus>>(new Set());
 
   function move(id: string, status: ApplicationStatus) {
     const card = cards.find((c) => c.id === id);
@@ -50,7 +51,7 @@ export function Board({ cards }: { cards: CardData[] }) {
   }
 
   function toggle(status: ApplicationStatus) {
-    setExpanded((prev) => {
+    setToggled((prev) => {
       const next = new Set(prev);
       if (next.has(status)) next.delete(status);
       else next.add(status);
@@ -79,7 +80,7 @@ export function Board({ cards }: { cards: CardData[] }) {
       <div className="flex items-start gap-4 overflow-x-auto pb-2">
         {STATUS_ORDER.map((status) => {
           const col = optimistic.filter((c) => c.status === status);
-          const collapsed = COLLAPSED_BY_DEFAULT.includes(status) && !expanded.has(status);
+          const collapsed = COLLAPSED_BY_DEFAULT.includes(status) !== toggled.has(status);
 
           if (collapsed) {
             return (
@@ -115,16 +116,14 @@ export function Board({ cards }: { cards: CardData[] }) {
                 <span className={`size-2 rounded-full ${STATUS_DOT[status]}`} aria-hidden />
                 {STATUS_LABEL[status]}
                 <span className="font-mono font-normal text-ink-2">{col.length}</span>
-                {COLLAPSED_BY_DEFAULT.includes(status) && (
-                  <button
-                    type="button"
-                    onClick={() => toggle(status)}
-                    aria-label={`Collapse ${STATUS_LABEL[status]} column`}
-                    className="ml-auto cursor-pointer rounded px-1.5 text-xs font-normal text-ink-2 hover:bg-sunken"
-                  >
-                    Collapse
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => toggle(status)}
+                  aria-label={`Collapse ${STATUS_LABEL[status]} column`}
+                  className="ml-auto cursor-pointer rounded px-1.5 text-xs font-normal text-ink-2 hover:bg-sunken"
+                >
+                  Collapse
+                </button>
               </h2>
               {col.map((c) => (
                 <Card
