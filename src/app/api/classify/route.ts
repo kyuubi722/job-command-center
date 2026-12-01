@@ -1,20 +1,11 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { isCron } from "@/lib/cron-auth";
 import { prisma } from "@/lib/prisma";
 import { parseLimit } from "@/lib/classify/limit";
 import { classifyPending, isClassifierConfigured, type ClassifyResult } from "@/lib/classify";
 
 export const maxDuration = 300;
-
-function isCron(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  const header = req.headers.get("authorization");
-  if (!secret || !header?.startsWith("Bearer ")) return false;
-  const a = Buffer.from(header.slice(7));
-  const b = Buffer.from(secret);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 /** Classifies stored InboxMessages. Separate from /api/sync so it can be re-run without touching Gmail. */
 export async function POST(req: Request) {

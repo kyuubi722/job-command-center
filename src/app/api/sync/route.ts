@@ -1,20 +1,11 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { isCron } from "@/lib/cron-auth";
 import { prisma } from "@/lib/prisma";
 import { GoogleReauthRequiredError } from "@/lib/google";
 import { syncUser, type SyncResult } from "@/lib/gmail/sync";
 
 export const maxDuration = 300;
-
-function isCron(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  const header = req.headers.get("authorization");
-  if (!secret || !header?.startsWith("Bearer ")) return false;
-  const a = Buffer.from(header.slice(7));
-  const b = Buffer.from(secret);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 
 export async function POST(req: Request) {
   let userIds: string[];
