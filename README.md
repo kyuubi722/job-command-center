@@ -17,18 +17,22 @@ An inbox holds thousands of emails and only a few dozen are about applications. 
 
 **1. Gmail search (on Google's side, nearly free).** Sync asks Gmail only for emails from the last 90 days, outside chats, spam and trash, that match at least one of:
 - a sender on a recruiting platform's domain (Greenhouse, Lever, Workday, Ashby, SmartRecruiters, Workable, iCIMS, Jobvite, Teamtailor, Recruitee, BambooHR, Personio);
+- Romanian job boards (eJobs, BestJobs, Hipo), only for application-related subjects;
 - `jobs-noreply@linkedin.com`, which sends LinkedIn's application confirmations (the rest of LinkedIn's mail is alerts and social noise);
-- a job phrase in the subject, such as "thank you for applying", "your application", "interview", "assessment", "offer", "unfortunately" or "not moving forward", skipping the Promotions and Social tabs so marketing mail with "offer" in it doesn't match.
+- a job phrase in the subject, such as "thank you for applying", "your application", "interview", "assessment", "offer", "unfortunately" or "not moving forward", skipping the Promotions and Social tabs so marketing mail with "offer" in it doesn't match. Romanian phrases ("aplicarea ta", "interviu", "din păcate", "ofertă de angajare"…) are covered too, matched with and without diacritics.
 
 **2. Rules on each email (on our server, free).** In order, first match wins:
-1. Drop alert and newsletter senders (`jobalerts-noreply`, `newsletter`, `digest`…).
+1. Drop senders on your **Ignore** list (account menu, Sources; addresses or `@domain`, subdomains included; also excluded from the Gmail search), then alert and newsletter senders (`jobalerts-noreply`, `newsletter`, `digest`…).
 2. Drop digest-style subjects ("12 new jobs for you", "recommended jobs", "who viewed your profile"…).
-3. Keep anything from a recruiting-platform domain.
-4. From LinkedIn, keep only subjects about an application ("your application", "application sent", "applied"); drop the rest.
-5. Keep if a job phrase appears in the subject or the preview text.
-6. Otherwise drop.
+3. Keep anything from a sender on your **Look out for** list, with no job phrase needed (the classifier still reads it, and the Gmail search fetches these senders explicitly).
+4. Keep anything from a recruiting-platform domain.
+5. From LinkedIn, keep only subjects about an application ("your application", "application sent", "applied"); drop the rest.
+6. Keep if a job phrase appears in the subject or the preview text.
+7. Otherwise drop.
 
 Kept emails are cleaned (see below) and stored in `InboxMessage` with a `matchReason` such as `ats-domain:greenhouse.io` or `phrase:interview`, so every decision can be traced.
+
+Both lists live in the database and hold at most 30 entries each; any change resets the sync marker so the next sync is a full 90-day rescan (stored messages are skipped, and ignoring a sender never deletes existing data). The old `IGNORE_SENDERS` env var is deprecated: if it is set and you have no Ignore entries yet, the next sync imports it once; then remove it from `.env`.
 
 **3. An LLM (paid per email).** The rules are deliberately a loose net: "offer" or "next steps" also appear in shop and delivery emails, and they can't tell those apart. The model reads each stored email and either marks it as unrelated to a job application, or returns the company, role and status.
 

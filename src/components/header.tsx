@@ -3,6 +3,7 @@ import { auth, signOut } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isClassifierConfigured } from "@/lib/classify";
 import { SyncPill } from "@/components/sync-pill";
+import { loadSenderRules } from "@/lib/sender-rules-store";
 import { AccountMenu } from "@/components/account-menu";
 
 async function signOutAction() {
@@ -18,6 +19,7 @@ export async function Header() {
     where: { userId: user.id },
     select: { lastSyncedAt: true, lastError: true },
   });
+  const senderRules = await loadSenderRules(user.id);
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-4 px-4 py-3.5 sm:px-8">
@@ -30,7 +32,7 @@ export async function Header() {
             lastError={sync?.lastError ?? null}
             classifierConfigured={isClassifierConfigured()}
           />
-          <AccountMenu email={user.email ?? ""} signOutAction={signOutAction} />
+          <AccountMenu email={user.email ?? ""} signOutAction={signOutAction} senderRules={senderRules} />
         </div>
       </div>
     </header>

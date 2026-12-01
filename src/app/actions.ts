@@ -10,6 +10,8 @@ import {
   updateApplicationNotes,
   updateApplicationStatus,
 } from "@/lib/applications";
+import { addSenderRule, removeSenderRule } from "@/lib/sender-rules-store";
+import type { SenderRuleKind, SenderRules } from "@/lib/sender-rules";
 import type { ApplicationStatus } from "@/generated/prisma/client";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -74,4 +76,30 @@ export async function removeApplication(id: string): Promise<void> {
   await deleteApplication(userId, id);
   revalidatePath("/");
   redirect("/");
+}
+
+export type SenderRulesResult = { ok: true; rules: SenderRules } | { ok: false; error: string };
+
+function parseKind(value: unknown): SenderRuleKind | null {
+  return value === "WATCH" || value === "IGNORE" ? value : null;
+}
+
+export async function addSenderRuleAction(
+  kind: SenderRuleKind,
+  _prev: SenderRulesResult | null,
+  formData: FormData,
+): Promise<SenderRulesResult> {
+  const userId = await requireUserId();
+  if (!parseKind(kind)) return { ok: false, error: "Invalid list." };
+  const res = await addSenderRule(userId, kind, formData.get("pattern"));
+  if (res.ok) revalidatePath("/");
+  return res;
+}
+
+export async function removeSenderRuleAction(kind: SenderRuleKind, pattern: string): Promise<SenderRulesResult> {
+  const userId = await requireUserId();
+  if (!parseKind(kind)) return { ok: false, error: "Invalid list." };
+  const res = await removeSenderRule(userId, kind, pattern);
+  if (res.ok) revalidatePath("/");
+  return res;
 }

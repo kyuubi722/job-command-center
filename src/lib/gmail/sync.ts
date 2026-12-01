@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { getGoogleAuth } from "@/lib/google";
 import { buildGmailQuery, matchJobEmail } from "./prefilter";
 import { sanitizeEmail } from "./sanitize";
+import { importEnvIgnoreSenders, loadSenderRules } from "@/lib/sender-rules-store";
+import type { SenderRules } from "@/lib/sender-rules";
 import {
   createPacer,
   fetchMessages,
@@ -26,8 +28,8 @@ const GET_COST_UNITS = 5;
 // Saving per batch means a failure keeps earlier batches, and the next sync skips them.
 const BATCH_SIZE = 50;
 
-function toRow(userId: string, m: ParsedMessage) {
-  const matchReason = matchJobEmail({ from: m.from, subject: m.subject, snippet: m.snippet });
+function toRow(userId: string, m: ParsedMessage, rules: SenderRules) {
+  const matchReason = matchJobEmail({ from: m.from, subject: m.subject, snippet: m.snippet, rules });
   if (!matchReason) return null;
   return {
     userId,
@@ -47,6 +49,8 @@ function toRow(userId: string, m: ParsedMessage) {
 export async function syncUser(userId: string, opts: SyncOptions = {}): Promise<SyncResult> {
   const { sinceDays, maxMessages, concurrency, unitsPerMinute } = { ...DEFAULTS, ...opts };
   try {
+    await importEnvIgnoreSenders(userId);
+    const rules = await loadSenderRules(userId);
     const auth = await getGoogleAuth(userId);
     const gmail = google.gmail({ version: "v1", auth });
     const state = await prisma.syncState.findUnique({ where: { userId } });
@@ -67,7 +71,7 @@ export async function syncUser(userId: string, opts: SyncOptions = {}): Promise<
       }
     }
     if (ids === null) {
-      ids = await listMessageIds(gmail, buildGmailQuery({ sinceDays }), maxMessages);
+      ids = await listMessageIds(gmail, buildGmailQuery({ sinceDays, rules }), maxMessages);
     }
 
     // Skip messages we already hold.
@@ -82,7 +86,7 @@ export async function syncUser(userId: string, opts: SyncOptions = {}): Promise<
     let stored = 0;
     for (let i = 0; i < fresh.length; i += BATCH_SIZE) {
       const messages = await fetchMessages(gmail, fresh.slice(i, i + BATCH_SIZE), { concurrency, pace });
-      const rows = messages.map((m) => toRow(userId, m)).filter((r) => r !== null);
+      const rows = messages.map((m) => toRow(userId, m, rules)).filter((r) => r !== null);
       if (rows.length) {
         stored += (await prisma.inboxMessage.createMany({ data: rows, skipDuplicates: true })).count;
       }

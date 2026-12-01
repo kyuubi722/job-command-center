@@ -46,6 +46,7 @@ model User {
   applications  Application[]
   inboxMessages InboxMessage[]
   syncState     SyncState?
+  senderRules   SenderRule[]
 }
 
 model VerificationToken {
@@ -130,4 +131,23 @@ model SyncState {
   lastHistoryId String?
   lastSyncedAt  DateTime?
   lastError     String?
+}
+
+// --- User-editable sender lists used by Gmail sync ---
+
+enum SenderRuleKind {
+  WATCH
+  IGNORE
+}
+
+model SenderRule {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      SenderRuleKind
+  /// Normalized: lower-case, "name@domain.tld" or "@domain.tld".
+  pattern   String
+  createdAt DateTime       @default(now())
+
+  @@unique([userId, kind, pattern])
 }
