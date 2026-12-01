@@ -1,6 +1,6 @@
 # Job Command Center
 
-Personal job-application tracker that syncs Gmail, classifies application emails (Claude, with Gemini and Groq fallbacks), displays status on a Kanban board, and drafts follow-ups. Portfolio repository: code quality, commit history, skills, and this file are part of the public showcase.
+Personal job-application tracker that syncs Gmail, classifies application emails (Claude, with Gemini and Groq fallbacks), and displays status on a Kanban board. Portfolio repository: code quality, commit history, skills, and this file are part of the public showcase.
 
 ## Agent Behavior & Communication
 
@@ -14,10 +14,9 @@ Personal job-application tracker that syncs Gmail, classifies application emails
 - **Framework:** Next.js 16 (App Router), TypeScript. App code lives under `src/` (`src/app/`, `src/components/`, `src/lib/`, `src/proxy.ts`; Auth.js config in `src/lib/auth.ts`). Path alias `@/*` maps to `src/*`.
 - **Database & ORM:** Postgres 16 via Docker Compose (`docker-compose.yml`, named volume `pgdata`). Prisma pinned strictly to `7.10.1` (`prisma` and `@prisma/client`). Client generates to `src/generated/prisma` (git-ignored) and imports from `@/generated/prisma/client`. Runtime uses `@prisma/adapter-pg`; CLI reads `DATABASE_URL` via `prisma7.config.ts`.
 - **Auth:** Auth.js v5 (`next-auth@beta`) with Google OAuth and `@auth/prisma-adapter`. Tokens persist server-side in `Account` for background sync.
-- **Integrations:** `googleapis` (Gmail & Calendar read-only scopes), `@anthropic-ai/sdk` (Claude Messages API).
+- **Integrations:** `googleapis` (Gmail read-only scope), `@anthropic-ai/sdk` (Claude Messages API).
 - **Classifier:** `src/lib/classify/` tries providers in `CLASSIFIER_CHAIN` order (Claude, Gemini, Groq; providers without a key are skipped). Prompt, schema and fallback rules are documented in `src/lib/classify/CLASSIFIER.md`; read it before changing them.
 - **Sources:** per-user "Look out for" and "Ignore" sender lists (`SenderRule`, managed in the Sources panel) feed the Gmail query and prefilter in `src/lib/gmail/`.
-- **Deployment:** Railway (private access over developer VPN).
 
 ## Commands
 

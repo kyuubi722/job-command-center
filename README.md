@@ -6,7 +6,7 @@ It understands English and Romanian emails, classifies them with an LLM through 
 
 ## Using it
 
-1. **Sign in with Google.** The app asks for read-only Gmail and Calendar access and keeps the refresh token server-side, so syncing works without signing in again. Only addresses listed in `ALLOWED_EMAILS` can sign in.
+1. **Sign in with Google.** The app asks for read-only Gmail access and keeps the refresh token server-side, so syncing works without signing in again. Only addresses listed in `ALLOWED_EMAILS` can sign in.
 2. **Press sync.** The app scans the last 90 days of Gmail for application emails (see [How emails are found](#how-emails-are-found)), stores them, and classifies them in small batches. Cards appear on the board as each batch finishes, and the sync pill shows "Classifying N of M…". Later syncs only look at new mail.
 3. **Work the board.** Applications sit in columns by status: Applied, Screening, Interview, Offer, Rejected, Ghosted and Talent networks.
    - Drag a card to another column to correct it. A status you set by hand is never overwritten by the classifier.
@@ -88,7 +88,7 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Postgres 16 · Prisma
 
 ## Run it locally
 
-Requires Node 22.6+, Docker, a Google Cloud OAuth client ([setup guide](docs/google-oauth-setup.md)), and an API key for at least one of Anthropic, Gemini or Groq. Groq's free key is enough.
+Requires Node 22.6+, Docker, a Google Cloud OAuth client (Web application type, Gmail API enabled, `gmail.readonly` scope) with its ID and secret in `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`, and an API key for at least one of Anthropic, Gemini or Groq. Groq's free key is enough.
 
 ```bash
 cp .env.example .env            # then fill in the values
