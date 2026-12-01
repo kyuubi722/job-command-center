@@ -196,16 +196,16 @@ describe("classifyPending", () => {
       return classifyPending("u1", { classify: async () => res(c) });
     };
 
-    it("fills the role on the unspecified card when a later follow-up names one (Google)", async () => {
-      await run(msg("1", 4), cls("APPLIED", "Google", null));
-      await run(msg("2", 10), cls("REJECTED", "Google", "Software Engineering Intern"));
+    it("fills the role on the unspecified card when a later follow-up names one (Alderwick Systems)", async () => {
+      await run(msg("1", 4), cls("APPLIED", "Alderwick Systems", null));
+      await run(msg("2", 10), cls("REJECTED", "Alderwick Systems", "Software Engineering Intern"));
       expect(db.apps).toHaveLength(1);
       expect(db.apps[0]).toMatchObject({ status: "REJECTED", role: "Software Engineering Intern" });
     });
 
-    it("attaches an older receipt to the card a newer rejection created (CEC Bank)", async () => {
-      await run(msg("1", 17), cls("REJECTED", "CEC Bank", null));
-      await run(msg("2", 13), cls("APPLIED", "CEC Bank", null));
+    it("attaches an older receipt to the card a newer rejection created (Carpathia Credit Bank)", async () => {
+      await run(msg("1", 17), cls("REJECTED", "Carpathia Credit Bank", null));
+      await run(msg("2", 13), cls("APPLIED", "Carpathia Credit Bank", null));
       expect(db.apps).toHaveLength(1);
       expect(db.apps[0].status).toBe("REJECTED");
       expect(db.events).toHaveLength(2);
@@ -213,29 +213,29 @@ describe("classifyPending", () => {
     });
 
     it("still creates 2 cards for two in-order receipts from the same company", async () => {
-      await run(msg("1", 1), cls("APPLIED", "Google", null));
-      await run(msg("2", 3), cls("APPLIED", "Google", null));
+      await run(msg("1", 1), cls("APPLIED", "Alderwick Systems", null));
+      await run(msg("2", 3), cls("APPLIED", "Alderwick Systems", null));
       expect(db.apps).toHaveLength(2);
     });
 
     it("creates a new card for a receipt newer than the follow-up card", async () => {
-      await run(msg("1", 5), cls("REJECTED", "Google", null));
-      await run(msg("2", 9), cls("APPLIED", "Google", null));
+      await run(msg("1", 5), cls("REJECTED", "Alderwick Systems", null));
+      await run(msg("2", 9), cls("APPLIED", "Alderwick Systems", null));
       expect(db.apps).toHaveLength(2);
     });
 
     it("does not overwrite a real role on the card", async () => {
-      await run(msg("1", 1), cls("APPLIED", "Google", "Backend Engineer"));
-      await run(msg("2", 5), cls("INTERVIEW", "Google", "Backend Engineer"));
+      await run(msg("1", 1), cls("APPLIED", "Alderwick Systems", "Backend Engineer"));
+      await run(msg("2", 5), cls("INTERVIEW", "Alderwick Systems", "Backend Engineer"));
       expect(db.apps[0].role).toBe("Backend Engineer");
-      await run(msg("3", 3), cls("APPLIED", "Google", "Other Role"));
+      await run(msg("3", 3), cls("APPLIED", "Alderwick Systems", "Other Role"));
       expect(db.apps.find((a) => a.id === "a1")!.role).toBe("Backend Engineer");
     });
   });
 });
 
 describe("talent networks", () => {
-  const tn = (company = "Siemens Energy", role: string | null = "ElectroFEST - Talent Network") => res(cls("TALENT_NETWORK", company, role));
+  const tn = (company = "Voltaris Energy", role: string | null = "SparkFEST - Talent Network") => res(cls("TALENT_NETWORK", company, role));
 
   it("creates a TALENT_NETWORK card, not APPLIED, for a talent-network receipt", async () => {
     db.inbox = [msg("1", 1)];
@@ -255,21 +255,21 @@ describe("talent networks", () => {
 
   it("folds a role-less welcome mail into the company's talent-network card", async () => {
     db.inbox = [msg("1", 1), msg("2", 4)];
-    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(tn("siemens energy", null));
+    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(tn("voltaris energy", null));
     await classifyPending("u1", { classify });
     expect(db.apps).toHaveLength(1);
   });
 
   it("keeps a real receipt at the same company as a separate APPLIED card", async () => {
     db.inbox = [msg("1", 1), msg("2", 4)];
-    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(res(cls("APPLIED", "Siemens Energy", "Backend Engineer")));
+    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(res(cls("APPLIED", "Voltaris Energy", "Backend Engineer")));
     await classifyPending("u1", { classify });
     expect(db.apps.map((a) => a.status).sort()).toEqual(["APPLIED", "TALENT_NETWORK"]);
   });
 
   it("never attaches a follow-up rejection to a talent-network card", async () => {
     db.inbox = [msg("1", 1), msg("2", 4)];
-    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(res(cls("REJECTED", "Siemens Energy", null)));
+    const classify = vi.fn().mockResolvedValueOnce(tn()).mockResolvedValueOnce(res(cls("REJECTED", "Voltaris Energy", null)));
     await classifyPending("u1", { classify });
     expect(db.apps).toHaveLength(2);
     expect(db.apps.find((a) => a.status === "TALENT_NETWORK")).toBeDefined();
@@ -277,7 +277,7 @@ describe("talent networks", () => {
   });
 
   it("keeps the manual-status guard on a talent-network card", async () => {
-    db.apps = [{ id: "a0", userId: "u1", company: "Siemens Energy", role: "ElectroFEST - Talent Network", status: "TALENT_NETWORK", statusManuallySet: true, lastEventAt: new Date(Date.UTC(2026, 10, 1)) }];
+    db.apps = [{ id: "a0", userId: "u1", company: "Voltaris Energy", role: "SparkFEST - Talent Network", status: "TALENT_NETWORK", statusManuallySet: true, lastEventAt: new Date(Date.UTC(2026, 10, 1)) }];
     db.inbox = [msg("1", 5)];
     await classifyPending("u1", { classify: async () => tn() });
     expect(db.apps).toHaveLength(1);
