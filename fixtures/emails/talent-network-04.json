@@ -1,0 +1,16 @@
+{
+  "id": "talent-network-04",
+  "notes": "'Let's connect' profile invitation, no application; emoji (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Alina Georgescu - Quarkly <alina.georgescu@quarkly.teamtailor-mail.com>",
+    "subject": "Let's connect @Quarkly!",
+    "receivedAt": "2026-11-25T15:53:08Z",
+    "body": "Hello, Daniel-Mihai,\n\nWelcome! Thank you very much for your interest in the Quarkly crew!\n\nThe fact that we are connected means that you give us more details about yourself. Start by introducing yourself in your profile. A complete profile will help us find the most suitable role for you. ✨\n\nHave a great day,\n\nAlina Georgescu\n\nTalent Acquisition Manager@Quarkly\n\nThis is where we #makeitso\n\nThis is @lifeatquarkly\n\nThis is how to join us!\n\nThis is how we shipped 9.000 builds 🖖"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "TALENT_NETWORK",
+    "company": "Quarkly",
+    "role": null
+  }
+}

@@ -31,6 +31,7 @@ One JSON file per email, named `<label>-<nn>.json` (for example `interview-03.js
 - `expected.status` is one of the `ApplicationStatus` values in `prisma/schema.prisma`, or `null` when `isJobRelated` is `false`.
 - `company` and `role` are `null` when the email does not state them.
 - `notes` says why the case is in the set: the tricky part a classifier could get wrong.
+- `synthetic` (optional, top level): `true` for a fictional email written to fill a coverage gap; omit it for anonymized real emails. The eval ignores it.
 - Bodies keep their mess (quoted replies, signatures, footers, HTML), because the eval runs them through the sanitizer first.
 
 ## Anonymization

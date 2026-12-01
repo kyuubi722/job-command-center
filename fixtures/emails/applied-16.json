@@ -1,0 +1,16 @@
+{
+  "id": "applied-16",
+  "notes": "Playful receipt; 'role' is a quirky job title, emoji in subject (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Alina Georgescu - Quarkly <alina.georgescu@quarkly.teamtailor-mail.com>",
+    "subject": "We have received your application! 🚀",
+    "receivedAt": "2026-11-25T15:37:44Z",
+    "body": "Hello, Daniel-Mihai,\n\nWe want to thank you for applying for the role of Open the hidden door!, it's great to know that you want to join the Quarkly team. 🍀\n\nAs we like to believe, each application is a sign that you have heard of us and are curious about what will come next. Don't worry, you're in good hands!\n\nLooking forward to an answer, you can follow us and learn new things about @lifeatquarkly on Instagram, on the Facebook page, and on our official website.\n\nIf you fit one of our open positions, we will contact you as soon as possible. We wish you a lot of growth and don't be afraid to follow the white rabbit! #makeitso\n\nHave a great day,\n\nAlina Georgescu\n\nTalent Acquisition Manager@Quarkly\n\nThis is where we #makeitso\n\nThis is @lifeatquarkly\n\nThis is how to join us!\n\nThis is how we shipped 9.000 builds 🖖"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Quarkly",
+    "role": "Open the hidden door!"
+  }
+}

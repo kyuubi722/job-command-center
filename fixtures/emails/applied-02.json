@@ -1,0 +1,16 @@
+{
+  "id": "applied-02",
+  "notes": "Receipt that reads like a rejection: 'not able to reach out to every applicant' (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "noreply@alderwick.example",
+    "subject": "Thanks for applying to Alderwick Systems",
+    "receivedAt": "2026-11-04T19:18:08Z",
+    "body": "Hi Daniel Mihai Moreau,\n\nThanks for applying to Alderwick Systems! There are a ton of great companies out\nthere, so we appreciate your interest in joining our team.\n\nWhile we’re not able to reach out to every applicant, our recruiting team\nwill contact you if your skills and experience are a strong match for the\nrole. In the meantime, join the conversation about job opportunities and\nlife at Alderwick Systems on our LinkedIn page:\nhttps://www.linkedin.com/redacted.\n\nWe appreciate your interest in joining us.\n\nAlderwick Systems Recruiting"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Alderwick Systems",
+    "role": "Software Engineering Intern, Summer 2027 - Porto"
+  }
+}

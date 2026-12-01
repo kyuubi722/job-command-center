@@ -1,0 +1,16 @@
+{
+  "id": "applied-06",
+  "notes": "Workday receipt; subject is only 'Thank you for Applying', role only in body (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "solmara@myworkday.com",
+    "subject": "Thank you for Applying",
+    "receivedAt": "2026-11-18T10:41:47Z",
+    "body": "Dear Daniel\n\nThank you for applying for Software Developer Intern and wanting to join us here at Solmara Travel Tech.\n\nWe’re currently reviewing your application and we’ll be in touch to let you know the next steps soon.\n\nIn the meantime, you can find more information about Solmara Travel Tech on our website and on social media.\n\nBest regards,\n\nSolmara Travel Tech Recruitment Team\n\nThis email was intended for daniel.moreau@mail.example\n\nSolmara Travel Tech • C/ Ficticia, 7, 28999, Madrid"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Solmara Travel Tech",
+    "role": "Software Developer Intern"
+  }
+}

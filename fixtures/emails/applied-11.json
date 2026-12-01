@@ -1,0 +1,16 @@
+{
+  "id": "applied-11",
+  "notes": "Receipt with very long role title, 'it's in good hands' tone (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Lumen Dynamics <noreply@careers.lumendynamics.example>",
+    "subject": "Thank you for applying to Lumen Dynamics!",
+    "receivedAt": "2026-11-20T08:39:43Z",
+    "body": "Hi Daniel Mihai Moreau,\n\nWe received your application for the Applied AI Engineer Intern (Internal Systems - Purchasing) - 2027 Start role within Lumen Dynamics and it's in good hands! We are truly excited you want to join Lumen Dynamics!\n\nOur talent acquisition team is currently reviewing applications and if you are successful, they will reach out to you directly via email or phone with the next steps.\n\nTo stay connected with the latest company updates, news and community alerts, check out our company LinkedIn page.\n\nIn the meantime, you can update your application anytime by logging onto our careers website. If you have more questions, please visit our FAQ page.\n\nThanks again and we’ll be in touch soon!\n\nBest,\n\nLumen Dynamics Talent Acquisition Team\n\nLinkedIn | Careers"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Lumen Dynamics",
+    "role": "Applied AI Engineer Intern (Internal Systems - Purchasing) - 2027 Start"
+  }
+}

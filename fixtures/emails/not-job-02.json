@@ -1,0 +1,17 @@
+{
+  "id": "not-job-02",
+  "synthetic": true,
+  "notes": "Romanian job-alert digest with 'aplica acum' buttons (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Alerte Joburi <alerte@jobinfo-ro.example>",
+    "subject": "Ai 8 joburi noi care ti se potrivesc",
+    "receivedAt": "2026-11-07T06:00:00Z",
+    "body": "Salut Daniel,\n\nAm gasit 8 joburi noi pentru cautarea ta 'Junior Developer':\n\n- Junior Python Developer, Tavira IT SRL - Aplica acum\n- Intern Software Engineer, Vexel Software - Aplica acum\n- Tester software junior, Dacora Systems SRL - Aplica acum\n\nVezi toate joburile: https://jobinfo-ro.example/redacted\n\nDaca nu mai vrei alerte: https://jobinfo-ro.example/redacted"
+  },
+  "expected": {
+    "isJobRelated": false,
+    "status": null,
+    "company": null,
+    "role": null
+  }
+}

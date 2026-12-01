@@ -1,0 +1,17 @@
+{
+  "id": "not-job-04",
+  "synthetic": true,
+  "notes": "Romanian recruiter cold outreach; no application from the user (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Cristina Pop <cristina.pop@searchwise.example>",
+    "subject": "Oportunitate pentru tine - Software Developer",
+    "receivedAt": "2026-11-11T09:00:00Z",
+    "body": "Buna Daniel,\n\nTe contactez din partea unei companii partenere care cauta un Software Developer pentru un proiect in Bucuresti. Am vazut profilul tau si cred ca ti s-ar potrivi.\n\nAi fi interesat sa discutam? Iti pot trimite detalii.\n\nCristina Pop\nRecruiter, Searchwise"
+  },
+  "expected": {
+    "isJobRelated": false,
+    "status": null,
+    "company": null,
+    "role": null
+  }
+}

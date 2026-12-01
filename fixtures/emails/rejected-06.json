@@ -1,0 +1,16 @@
+{
+  "id": "rejected-06",
+  "notes": "Romanian reply to a website enquiry: no entry-level projects planned, will get back if that changes; a soft rejection with no 'unfortunately' wording (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Mirela Stanescu <mirela.stanescu@brightline.example>",
+    "subject": "Brightline Software - aplicare website",
+    "receivedAt": "2026-11-26T13:29:32Z",
+    "body": "Buna, Daniel,\n\nMultumim pentru mesajul transmis pe site-ul nostru!\nMomentan nu avem proiecte cu pozitii entry-level planificate, insa daca situatia se schimba, revin catre tine cu informatii.\n\nZi frumoasa,\nMirela\n\n---\n\nMirela Stanescu | People Development Specialist\n\n+40 700 555 123\n\nwww.brightline.example<http://www.brightline.example/redacted>\n\n[cid:00000000-1111-2222-3333-444444444444]"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "REJECTED",
+    "company": "Brightline Software",
+    "role": null
+  }
+}

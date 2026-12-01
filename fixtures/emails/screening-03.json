@@ -1,0 +1,17 @@
+{
+  "id": "screening-03",
+  "synthetic": true,
+  "notes": "Greenhouse-sent coding assessment invite; ATS sender, subject says only 'assessment' (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Orbis Robotics <no-reply@greenhouse.io>",
+    "subject": "Your Orbis Robotics assessment",
+    "receivedAt": "2026-11-09T16:42:00Z",
+    "body": "Hi Daniel,\n\nThank you for your interest in the Embedded Software Intern position at Orbis Robotics. We'd like you to complete a 45-minute take-home coding exercise as the next step.\n\nStart here: https://boards.greenhouse.io/redacted\n\nPlease submit by Friday, November 13. If you have questions, reply to this email.\n\nOrbis Robotics Recruiting\n\n-- \nThis message was sent via Greenhouse on behalf of Orbis Robotics."
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "SCREENING",
+    "company": "Orbis Robotics",
+    "role": "Embedded Software Intern"
+  }
+}

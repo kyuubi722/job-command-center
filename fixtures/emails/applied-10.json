@@ -1,0 +1,16 @@
+{
+  "id": "applied-10",
+  "notes": "Subject says 'Next Steps for Your Application' but body is only a receipt; HTML entities (&nbsp;) in plain-text body; no role (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Brightwave <hiring@jobalerts.brightwave.example>",
+    "subject": "Your Brightwave Journey Begins Here – Next Steps for Your Application ",
+    "receivedAt": "2026-11-18T11:12:56Z",
+    "body": "Thank you for taking&nbsp;the&nbsp;first step towards&nbsp;a&nbsp;career at&nbsp;Brightwave&nbsp;by applying! We're keen to learn more about you. Should&nbsp;your&nbsp;expertise align with&nbsp;the&nbsp;role's requirements, we will contact you to discuss potential next steps.Please visit&nbsp;the&nbsp;Brightwave&nbsp;Careers site to keep&nbsp;your&nbsp;profile current, check&nbsp;the&nbsp;status of&nbsp;your&nbsp;application, or explore other exciting roles that may pique&nbsp;your&nbsp;interest. We appreciate&nbsp;the&nbsp;time and effort you've invested in applying to&nbsp;Brightwave. Regards,Brightwave&nbsp;Join &amp; ConnectPower an inclusive future for all.Explore open roles"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Brightwave",
+    "role": null
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "rejected-03",
+  "notes": "Romanian reply to a spontaneous CV: no internship programme now and no collaboration agreement with the candidate's university (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Irina Dumitrescu <irina.dumitrescu@carpathiacredit.example>",
+    "subject": "RE: CV trimis via Carpathia Credit Bank",
+    "receivedAt": "2026-11-17T08:10:39Z",
+    "body": "Buna Daniel,\n\nMultumim pentru interes si pentru tot ce ne-ai transmis. Din pacate, in aceasta perioada noi nu desfasuram stagii de practica. In plus, stagiile pe care le desfasuram, de obicei in perioada martie-aprilie, sunt in colaborare cu Academia Economica Vest si cu alte cateva universitati din tara.\nCu Universitatea Tehnica Nord nu avem acord de colaborare si nu putem accepta studenti din cadrul ei in proiectul nostru.\n\nIti doresc mult succes in tot ce vei alege si toate cele bune,\nIrina\n\n<PUBLIC>"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "REJECTED",
+    "company": "Carpathia Credit Bank",
+    "role": null
+  }
+}

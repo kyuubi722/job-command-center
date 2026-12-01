@@ -1,0 +1,17 @@
+{
+  "id": "not-job-03",
+  "synthetic": true,
+  "notes": "Recruiter cold outreach: mentions a role but no application from the user (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Marcus Hale <marcus.hale@talentbridge-search.example>",
+    "subject": "Exciting opportunity for a Backend Engineer",
+    "receivedAt": "2026-11-08T10:15:00Z",
+    "body": "Hi Daniel,\n\nI came across your profile and think you'd be a great fit for a Senior Backend Engineer role with one of my clients, a fast-growing fintech.\n\nWould you be open to a quick chat this week? I can share more details about the team and compensation.\n\nBest,\nMarcus Hale\nSenior Recruiter, Talentbridge Search"
+  },
+  "expected": {
+    "isJobRelated": false,
+    "status": null,
+    "company": null,
+    "role": null
+  }
+}

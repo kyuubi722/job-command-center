@@ -1,0 +1,17 @@
+{
+  "id": "ghosted-02",
+  "synthetic": true,
+  "notes": "Romanian: process closed after no answer; polite tone similar to a rejection (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Echipa HR Nimbus <hr@nimbus-grid.example>",
+    "subject": "Inchidem procesul de recrutare",
+    "receivedAt": "2026-11-21T09:10:00Z",
+    "body": "Buna Daniel,\n\nPentru ca nu am primit niciun raspuns la mesajele noastre privind interviul pentru pozitia Junior DevOps Engineer, inchidem procesul de recrutare pentru aceasta candidatura.\n\nDaca te mai intereseaza, ne poti scrie oricand.\n\nO zi buna,\nEchipa HR Nimbus Grid SRL"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "GHOSTED",
+    "company": "Nimbus Grid",
+    "role": "Junior DevOps Engineer"
+  }
+}

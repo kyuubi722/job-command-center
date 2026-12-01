@@ -1,0 +1,16 @@
+{
+  "id": "talent-network-03",
+  "notes": "Same pattern as talent-network-02, different network name (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Voltaris Energy Talent Acquisition <talent-acquisition.hr@voltaris.example>",
+    "subject": "Thank you for applying to Voltaris Energy, Daniel",
+    "receivedAt": "2026-11-18T05:57:53Z",
+    "body": "Hi Daniel,\n\nThank you for your interest in Voltaris Energy!\n\nWe’ve received your application for our UNIVJobs - Talent Network (418207) position. You’re now one step closer to joining us and contributing to our vision of making sustainable, reliable, and affordable energy possible.\n\nWhat happens next?\n\nOur recruiting team will review your application and contact you if your skills and experience are a match for the role. You can also view your application status in your candidate profile.\n\n[1] View Application Status\n\nRegards,\nThe Voltaris Energy Recruitment Team\nWe Power Tomorrow\n\n[2] [3] [4]\n\n[5] Privacy Notice\n\n-------------------------\n\nVoltaris Energy is a trademark licensed by Voltaris AG\n(c) Voltaris Energy, 2026\n\nYou are receiving this message since you registered with us. You have the right to withdraw your related consent with future effect at any time or have your personal data deleted by using this [6] Online Form. Click [7] here to find our Data Privacy Consent Statements in different languages.\n\n© Voltaris Energy Global GmbH & Co. KG\n\nRegistered office: Hamburg, Germany; Commercial registry: Hamburg, HRA 222311;\nPersonally liable partner: Voltaris Energy Management GmbH;\nChairman of the Supervisory Board: Jon Keller;\nExecutive Board: Carl Brandt, President and Chief Executive Officer; Jonas Eichberg, Marta Ferrante, Tom Oliver Hart;\nRegistered office: Hamburg, Germany; Commercial registry: Hamburg, HRB 352456 (Corporate Information as of January 2021)\n\n[8] *\n\nReferences\n\nVisible links\n1. https://jobs.voltaris.example/redacted\n2. https://twitter.com/redacted\n3. https://www.linkedin.com/redacted\n4. https://www.facebook.com/redacted\n5. https://www.voltaris.example/redacted\n6. https://voltaris.service-now.com/redacted\n7. https://talent.voltaris.example/redacted\n8. https://voltaris.avature.net/redacted"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "TALENT_NETWORK",
+    "company": "Voltaris Energy",
+    "role": "UNIVJobs - Talent Network"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ghosted-01",
+  "synthetic": true,
+  "notes": "Rare: company closes the process because the candidate did not reply (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Dana Ellison <dana.ellison@harlow-devices.example>",
+    "subject": "Closing your application",
+    "receivedAt": "2026-11-20T11:00:00Z",
+    "body": "Hi Daniel,\n\nWe reached out twice in October to schedule an interview for the Firmware Engineer role at Harlow Devices but did not hear back from you. As we haven't received a reply, we are closing the process on our side.\n\nIf you are still interested in the future, you're welcome to apply again.\n\nBest wishes,\nDana Ellison\nHarlow Devices Recruiting"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "GHOSTED",
+    "company": "Harlow Devices",
+    "role": "Firmware Engineer"
+  }
+}

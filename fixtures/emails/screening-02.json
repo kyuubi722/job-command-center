@@ -1,0 +1,17 @@
+{
+  "id": "screening-02",
+  "synthetic": true,
+  "notes": "Romanian screening step: online questionnaire, not yet an interview (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Departamentul HR Vexel <hr@vexel-software.example>",
+    "subject": "Pasul urmator: chestionar scurt",
+    "receivedAt": "2026-11-06T13:05:00Z",
+    "body": "Buna Daniel,\n\nMultumim pentru candidatura la pozitia Junior QA Engineer la Vexel Software.\n\nCa prim pas al procesului, te rugam sa completezi un chestionar online de 15 minute: https://assess.vexel-software.example/redacted\n\nLink-ul este valabil 5 zile. Dupa evaluare, echipa noastra te va contacta pentru urmatorii pasi.\n\nO zi buna,\nMihaela Radu\nHR Specialist, Vexel Software SRL"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "SCREENING",
+    "company": "Vexel Software",
+    "role": "Junior QA Engineer"
+  }
+}

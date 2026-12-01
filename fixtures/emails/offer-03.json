@@ -1,0 +1,17 @@
+{
+  "id": "offer-03",
+  "synthetic": true,
+  "notes": "Offer that arrives under an 'Update on your application' subject with 'next steps' wording (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Fenwick Cloud Careers <fenwickcloud@myworkday.com>",
+    "subject": "Update on your application",
+    "receivedAt": "2026-11-19T17:45:00Z",
+    "body": "Hi Daniel,\n\nGreat news: after your interviews, we'd like to extend you an offer for the Cloud Support Engineer role at Fenwick Cloud. The details, including compensation, are in the attached offer letter.\n\nNext steps: review the letter, sign it electronically via the link below and return it by 27 November.\n\nhttps://fenwickcloud.wd3.myworkdayjobs.com/redacted\n\nWe hope you'll join us.\n\nFenwick Cloud Talent Acquisition"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "OFFER",
+    "company": "Fenwick Cloud",
+    "role": "Cloud Support Engineer"
+  }
+}

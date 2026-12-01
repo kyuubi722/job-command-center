@@ -1,0 +1,17 @@
+{
+  "id": "offer-02",
+  "synthetic": true,
+  "notes": "Romanian offer letter announcement (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Resurse Umane Dacora <hr@dacora-systems.example>",
+    "subject": "Oferta de angajare - Dacora Systems",
+    "receivedAt": "2026-11-14T12:30:00Z",
+    "body": "Buna Daniel,\n\nCu mare placere iti transmitem oferta noastra de angajare pentru postul de Junior Backend Developer la Dacora Systems SRL. Salariul brut propus este de 9.200 RON lunar, cu data de incepere 1 februarie 2027.\n\nTe rugam sa ne confirmi raspunsul tau pana pe 22 noiembrie 2026. Documentele sunt atasate acestui mesaj.\n\nFelicitari!\nIoana Matei\nResurse Umane, Dacora Systems SRL"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "OFFER",
+    "company": "Dacora Systems",
+    "role": "Junior Backend Developer"
+  }
+}

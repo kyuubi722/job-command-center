@@ -1,0 +1,16 @@
+{
+  "id": "applied-01",
+  "notes": "Generic receipt, no role; 'will be in touch regarding your status' is not a decision (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "jobs@harborquill.example",
+    "subject": "Thank you for applying to Harbor Quill Capital",
+    "receivedAt": "2026-11-03T22:33:34Z",
+    "body": "Daniel,\n\nThank you for applying for a position at Harbor Quill Capital. This email is to confirm that we received your resume and will be in touch shortly regarding your status.\n\nBest,\n\nHarbor Quill Capital Recruiting"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Harbor Quill Capital",
+    "role": null
+  }
+}

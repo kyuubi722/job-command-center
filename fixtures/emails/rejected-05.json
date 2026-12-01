@@ -1,0 +1,16 @@
+{
+  "id": "rejected-05",
+  "notes": "Polite Workday rejection with 'Update:' subject (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "solmara@myworkday.com",
+    "subject": "Update: Your Job Application for Solmara Travel Tech",
+    "receivedAt": "2026-11-23T18:55:05Z",
+    "body": "Dear Daniel\n\nThank you for taking the time to apply to Software Development Intern at Solmara Travel Tech.\n\nAfter careful consideration, I regret to inform you that we will not be moving forward with your application.\n\nI would like to thank you for your interest in Solmara Travel Tech and invite you to keep exploring our career site for future opportunities.\n\nKind regards,\n\nSolmara Travel Tech Talent Acquisition Team\n\nThis email was intended for daniel.moreau@mail.example\n\nSolmara Travel Tech • C/ Ficticia, 7, 28999, Madrid"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "REJECTED",
+    "company": "Solmara Travel Tech",
+    "role": "Software Development Intern"
+  }
+}

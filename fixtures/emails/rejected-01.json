@@ -1,0 +1,16 @@
+{
+  "id": "rejected-01",
+  "notes": "Rejection under a 'Following up on your recent application' subject, with 'Thanks for applying with us' in the body (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "rkalloway@alderwick.example",
+    "subject": "Following up on your recent application to Alderwick Systems",
+    "receivedAt": "2026-11-10T11:39:32Z",
+    "body": "Alderwick Systems Careers logo\n\nThanks for applying with us\n\nHi Daniel,\n\nThank you for applying to the Software Engineering Intern, Summer 2027 -\nPorto role. We carefully reviewed your background and experience, and\ndecided not to proceed with your application at this time.\n\nAlthough this role didn't work out, we may contact you if we come across\nanother opening that we think could interest you and may be a good match\nfor your skills and experience. Thanks again for your interest in\nopportunities at Alderwick Systems!\n\nBest of luck in your search,\n\nReuben Kalloway (xWF), Alderwick Systems recruiting\n\nAlderwick Systems logo\n\n© 2022 Alderwick Systems LLC 2400 Linden Parkway, Springfield, CA 90210\n\nYou have received this message because you recently applied for a job at\nAlderwick Systems."
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "REJECTED",
+    "company": "Alderwick Systems",
+    "role": "Software Engineering Intern, Summer 2027 - Porto"
+  }
+}

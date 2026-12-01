@@ -1,0 +1,16 @@
+{
+  "id": "rejected-04",
+  "notes": "Rejection under a 'Thank you for applying' subject; identical text to rejected-02, different sender (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Harbor Quill Capital Recruiting <work@recruitment.harborquill.example>",
+    "subject": "Thank you for applying to Harbor Quill Capital",
+    "receivedAt": "2026-11-17T12:40:15Z",
+    "body": "Hi Daniel-Mihai,\n\nThank you for your interest in Harbor Quill Capital. We appreciate the time you spent preparing your application.\n\nUnfortunately, we are unable to find a good match for your skills and credentials at this time. We will retain your resume in our files in the event that our needs change.\n\nThank you again, and best of luck in your search.\n\nBest,\n\nHarbor Quill Capital Recruiting"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "REJECTED",
+    "company": "Harbor Quill Capital",
+    "role": null
+  }
+}

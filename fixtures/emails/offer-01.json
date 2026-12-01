@@ -1,0 +1,17 @@
+{
+  "id": "offer-01",
+  "synthetic": true,
+  "notes": "Plain job offer with salary and a response deadline (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Helena Ward <helena.ward@brightmoor.example>",
+    "subject": "Offer of employment - Software Engineer",
+    "receivedAt": "2026-11-12T10:00:00Z",
+    "body": "Dear Daniel,\n\nWe are delighted to offer you the position of Software Engineer at Brightmoor Analytics, starting 4 January 2027. The gross annual salary is 48,500 EUR, plus the benefits described in the attached letter.\n\nPlease confirm your acceptance by 20 November 2026 by replying to this email.\n\nCongratulations and welcome,\nHelena Ward\nHead of People, Brightmoor Analytics"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "OFFER",
+    "company": "Brightmoor Analytics",
+    "role": "Software Engineer"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ghosted-03",
+  "synthetic": true,
+  "notes": "ATS message: withdrawn from consideration after the scheduling link went unused (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Quillon Group <quillongroup@myworkday.com>",
+    "subject": "Your application status",
+    "receivedAt": "2026-11-24T14:25:00Z",
+    "body": "Dear Daniel,\n\nWe invited you to book a first interview for the Data Analyst Intern position at Quillon Group, but the scheduling link was never used. Since we didn't hear back from you, your application has been closed.\n\nKind regards,\nQuillon Group Talent Acquisition Team\n\nThis email was intended for daniel.moreau@mail.example"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "GHOSTED",
+    "company": "Quillon Group",
+    "role": "Data Analyst Intern"
+  }
+}

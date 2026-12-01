@@ -1,0 +1,16 @@
+{
+  "id": "applied-12",
+  "notes": "ATS sender (successfactors.eu) with company name only in body; role in quotes; 'we assess applications as we receive them' (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Nordvik Software Recruitment Team <system@successfactors.eu>",
+    "subject": "Your application to Nordvik Software",
+    "receivedAt": "2026-11-21T13:12:29Z",
+    "body": "Dear Moreau\n\nThank you for your application to Nordvik Software and our position as \"Internship: Junior Software Developer\".\n\nWe look forward to reviewing your profile. To ensure an efficient process for all applicants, we assess applications as we receive them.\n\nWhile you wait, you can learn more about Nordvik Software here.\n\nIf you have any questions, please feel free to reply to this email.\n\nOnce again, thank you for your time and interest in Nordvik Software.\n\nKind regards\n\nMaria Lindqvist\n\nTel.: +45 5512 3456\n\nTel. Romania: + 40 700 123 456"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Nordvik Software",
+    "role": "Internship: Junior Software Developer"
+  }
+}

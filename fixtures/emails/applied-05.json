@@ -1,0 +1,16 @@
+{
+  "id": "applied-05",
+  "notes": "Romanian receipt via Workday; sender name is a group mailbox; role in subject has double space and brackets (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "PeopleatAuralisGroup <auralishr@myworkday.com>",
+    "subject": "Candidatura ta la  Auralis Group  pentru [Internship] Machine Learning & Test Automation for Marine Engineering (F/M)",
+    "receivedAt": "2026-11-13T22:38:13Z",
+    "body": "Draga Daniel-Mihai Moreau ,\n\nSuntem incantati sa aflam ca esti interesat/a\nsa lucrezi in echipa Auralis Group.\n\nIti confirmam prin acest mesaj candidatura ta pentru postul: [Internship] Machine Learning & Test\nAutomation for Marine Engineering (F/M)\n\nEchipa noastra de recrutare\nva analiza profilul tau si te va contacta in cel mai scurt timp posibil.\n\nToate cele bune,\n\nEchipa de Recrutare\n\n____________________\n\nDatele asociate candidaturii tale sunt pastrate in bazele noastre de date dedicate\n„candidatilor” pentru o perioada de 30 de zile, cu exceptia cazului in care ai creat\nun cont pe site-ul nostru, caz in care datele sunt pastrate pentru o perioada de 7\nluni care poate fi prelungita pana la 2 ani, cu acordul tau primit in prealabil. In\nconformitate cu reglementarile in vigoare, iti vei putea exercita in orice moment\ndrepturile de acces, rectificare, stergere a datelor personale, iti vei putea retrage\nconsimtamantul sau opune prelucrarii acestor informatii. Vei putea obtine limitarea\nsau portabilitatea datelor in masura in care aceasta este aplicabila. Ai posibilitatea\nde a modifica unele dintre informatiile tale si de a solicita stergerea acestora direct\ndin contul candidat accesibil de pe site-ul de cariere al Grupului Auralis https://auralishr.wd3.myworkdayjobs.com/redacted,\noptiune pe care o recomandam.\n\nDe asemenea, poti trimite o cerere cu privire la toate drepturile tale prin e-mail\nla dpo.talent@auralis.example. Pentru mai multe informatii despre politica de confidentialitate\na datelor cu caracter personal, te rugam sa consulti https://www.auralis.example/redacted\n\nAceasta adresa de e-mail nu este monitorizata. Te rugam sa nu raspunzi la acest mesaj\n\nAcest e-mail îi este destinat lui daniel.moreau@mail.example"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Auralis Group",
+    "role": "[Internship] Machine Learning & Test Automation for Marine Engineering (F/M)"
+  }
+}

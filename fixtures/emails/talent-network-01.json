@@ -1,0 +1,16 @@
+{
+  "id": "talent-network-01",
+  "notes": "Welcome to the talent community: no application, no role (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Joana Petrescu - Northgate Advisory Romania <joana.petrescu@northgateadvisoryromania.teamtailor-mail.com>",
+    "subject": "Welcome to Northgate Advisory Romania",
+    "receivedAt": "2026-11-09T20:45:11Z",
+    "body": "Hi,\nWelcome and thank you for showing an interest in Northgate Advisory Romania. Being connected to our company means you get the chance to let us get to know you even more. Start by introducing yourself on your personal profile. A good and informative profile will help us find a right match. We will keep you up to date with jobs that suit your profile.\n\nHave a great day!\n\nJoana Petrescu\n\nIT Recruiter\n\nNorthgate Advisory\nStrada Lalelelor nr. 12, Bucuresti\nRomania\n\njoana.petrescu@northgateadvisory.example\n\nwww.northgateadvisory.example"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "TALENT_NETWORK",
+    "company": "Northgate Advisory",
+    "role": null
+  }
+}

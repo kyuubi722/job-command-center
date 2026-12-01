@@ -1,0 +1,17 @@
+{
+  "id": "interview-03",
+  "synthetic": true,
+  "notes": "Final-round invite sent through an ATS; subject sounds like a generic update (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Kestrel Payments Recruiting <kestrelpayments@myworkday.com>",
+    "subject": "Update on your application",
+    "receivedAt": "2026-11-16T15:00:00Z",
+    "body": "Dear Daniel,\n\nThank you for completing the first interview for the Platform Engineer Intern role at Kestrel Payments.\n\nWe would like to invite you to a final round: a 60-minute conversation with the team lead and a member of the product team. A recruiter will contact you within two business days to schedule it.\n\nBest regards,\nKestrel Payments Talent Acquisition Team\n\nThis email was intended for daniel.moreau@mail.example"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "INTERVIEW",
+    "company": "Kestrel Payments",
+    "role": "Platform Engineer Intern"
+  }
+}

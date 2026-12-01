@@ -1,0 +1,17 @@
+{
+  "id": "interview-02",
+  "synthetic": true,
+  "notes": "Romanian interview confirmation with calendar details and a quoted earlier message (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Andrei Costin <andrei.costin@tavira-it.example>",
+    "subject": "Confirmare interviu - Tavira IT",
+    "receivedAt": "2026-11-10T08:20:00Z",
+    "body": "Buna Daniel,\n\nConfirm interviul tehnic pentru pozitia Junior Java Developer:\n\nData: joi, 12 noiembrie 2026\nOra: 11:00 (ora Romaniei)\nLocatie: online, link in invitatia de calendar\n\nTe rugam sa ai la indemana un editor de cod pentru partea practica.\n\nSucces,\nAndrei Costin\nEngineering Manager, Tavira IT SRL\n\n> On 9 Nov 2026, Daniel Moreau <daniel.moreau@mail.example> wrote:\n> Buna ziua, sunt disponibil joi dupa-amiaza."
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "INTERVIEW",
+    "company": "Tavira IT",
+    "role": "Junior Java Developer"
+  }
+}

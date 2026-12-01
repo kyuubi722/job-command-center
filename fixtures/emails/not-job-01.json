@@ -1,0 +1,17 @@
+{
+  "id": "not-job-01",
+  "synthetic": true,
+  "notes": "Job-alert digest ('12 new jobs'); many role titles but no application (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Jobly Alerts <alerts@jobly-board.example>",
+    "subject": "12 new jobs for you: Junior Developer in Bucharest",
+    "receivedAt": "2026-11-05T06:00:00Z",
+    "body": "Hi Daniel,\n\n12 new jobs match your alert 'Junior Developer, Bucharest':\n\n1. Junior Java Developer - Tavira IT SRL\n2. Software Engineer Intern - Orbis Robotics\n3. Junior QA Engineer - Vexel Software\n4. Backend Developer - Northwind Labs\n5. Data Analyst Intern - Quillon Group\n...and 7 more\n\nView all jobs: https://jobly-board.example/redacted\n\nYou are receiving this because you created a job alert. Unsubscribe: https://jobly-board.example/redacted"
+  },
+  "expected": {
+    "isJobRelated": false,
+    "status": null,
+    "company": null,
+    "role": null
+  }
+}

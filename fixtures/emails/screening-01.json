@@ -1,0 +1,17 @@
+{
+  "id": "screening-01",
+  "synthetic": true,
+  "notes": "Recruiter phone-screen request after an application; asks for availability (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Tessa Brandt <recruiting@lumora-health.example>",
+    "subject": "Quick intro call about your application",
+    "receivedAt": "2026-11-04T09:30:00Z",
+    "body": "Hi Daniel,\n\nThanks for applying for the Junior Data Engineer role at Lumora Health. Your profile caught our eye.\n\nBefore we involve the engineering team, I'd like to book a 20-minute intro call to talk about your background and what you're looking for. Could you send me two or three slots next week?\n\nBest,\nTessa Brandt\nTalent Partner, Lumora Health\n+44 7700 900123\n\n--\nLumora Health Ltd, 14 Example Row, London"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "SCREENING",
+    "company": "Lumora Health",
+    "role": "Junior Data Engineer"
+  }
+}

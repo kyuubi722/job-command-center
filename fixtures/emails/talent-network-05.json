@@ -1,0 +1,16 @@
+{
+  "id": "talent-network-05",
+  "notes": "GDPR/privacy notice sent after talent-network sign-up; no application, no role, no decision (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "Lena Voiculescu - Northgate Advisory Romania <lena.voiculescu@northgateadvisoryromania.teamtailor-mail.com>",
+    "subject": "Important Information About Data Privacy and GDPR Compliance",
+    "receivedAt": "2026-11-09T20:29:38Z",
+    "body": "Dear Daniel-Mihai,\n\nThank you for being interested in Northgate Advisory career opportunities!\nNorthgate Advisory Romania is committed to ensuring the highest level of protection for your personal data.\nWe want to inform and reassure you that all personal data collected and processed for any recruitment purposes is centrally stored on our Teamtailor platform. Your personal data is protected against unauthorized access and manipulation by technical and organizational measures.\n\nFurther information on how we handle personal data is set out in our Recruitment Privacy Statement available here. You can revoke your consent at any time with effect for the future and without giving reasons directly in Teamtailor.\n\nIf you have any requests concerning your personal information Northgate Advisory holds about you, to obtain a copy, a request for deletion or correction or any queries with regard to our privacy practices please contact privacy@northgateadvisory.example.\n\nBest Regards,\n\nRO Recruiting Team"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "TALENT_NETWORK",
+    "company": "Northgate Advisory",
+    "role": null
+  }
+}

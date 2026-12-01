@@ -1,0 +1,16 @@
+{
+  "id": "applied-13",
+  "notes": "Romanian job-board confirmation; company and role are in the body; followed by a long list of unrelated similar jobs (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "JobPortal <aplicari@mta.ejobsesp.ro>",
+    "subject": "Confirmare aplicare",
+    "receivedAt": "2026-11-25T15:07:42Z",
+    "body": "Felicitări!\n\nAi aplicat cu succes la următorul job:\n\nJunior Java Developer\n\nFernwerk Labs SRL\n\nVezi job\n\nDacă angajatorul va considera experiența ta profesională compatibilă cu cerințele postului, îți va transmite mai multe detalii despre următorul pas în procesul de recrutare.\n\nDescoperă joburi similare:\n\nJunior Design Engineer\n\nKESTREL LIFTS ROMANIA SRL\n\nVezi job\n\nJava developer\n\nORBITEX SYSTEMS ROMANIA SRL\n\nVezi job\n\nFull Stack / Java Developer\n\nUNIFIED SOFTWARE WORKS SRL\n\nVezi job\n\nJunior software developer – Full Time / Part Time\n\nTALENTBRIDGE SRL\n\nVezi job\n\nCore Java Developer Cluj-Napoca\n\nTOMORROW CODE SOLUTIONS SRL\n\nVezi job\n\nJava Developer\n\nHartmann Plant Cluj (RO)\n\nVezi job\n\nContabil Junior\n\nCONTAPRO 2019 SRL\n\nVezi job\n\nSoftware Developer Backend (F/M/X)\n\nDIGIPRO AUTO SOCIETATE CU RASPUNDERE LIMITATĂ\n\nVezi job\n\nFull-stack Developer with AI\n\nROBERT KESSEL SRL\n\nVezi job\n\nAREA BUSINESS DEVELOPER\n\nMARLEX ROMANIA\n\nVezi job\n\nSenior Erlang/Elixir Developer\n\nVezi job\n\nCaută oriunde și oricând joburile care ți se potrivesc și aplică direct de pe telefon.\n\nUrmărește-ne în social media\n\nRămâi la curent cu industria de HR\n\nAcest email a fost trimis către daniel.moreau@mail.example\n\nDacă nu vrei să mai primești alerte:\n\nDezabonare | Administrare preferințe e-mail\n\n©1999-2026 JOBPORTAL.RO Toate drepturile rezervate. JOBPORTAL GROUP S.R. Bucharest, Sector 2, Bd. Exemplului, no. 5;"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Fernwerk Labs SRL",
+    "role": "Junior Java Developer"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "interview-01",
+  "synthetic": true,
+  "notes": "Interview invite where the role appears only in the signature (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Priya Nair <talent@northwind-labs.example>",
+    "subject": "Next steps for your application",
+    "receivedAt": "2026-11-02T09:14:00Z",
+    "body": "Hi Daniel,\n\nWe enjoyed your application and would like to invite you to a 45-minute technical interview with two of our engineers.\n\nAvailable slots:\n- Tuesday 10 Nov, 10:00 or 14:00\n- Wednesday 11 Nov, 11:00\n\nReply with the one that suits you and we'll send a calendar invite with the video link.\n\nKind regards,\nPriya Nair\nTalent Acquisition | Backend Engineer hiring\nNorthwind Labs"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "INTERVIEW",
+    "company": "Northwind Labs",
+    "role": "Backend Engineer"
+  }
+}

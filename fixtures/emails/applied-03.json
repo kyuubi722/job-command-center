@@ -1,0 +1,16 @@
+{
+  "id": "applied-03",
+  "notes": "Same receipt as applied-01 from a different sender address; no role (source: DB bodyText, already sanitized; no bodyHtml)",
+  "email": {
+    "from": "work@harborquill.example",
+    "subject": "Thank you for applying to Harbor Quill Capital",
+    "receivedAt": "2026-11-09T20:08:13Z",
+    "body": "Daniel,\n\nThank you for applying for a position at Harbor Quill Capital. This email is to confirm that we received your resume and will be in touch shortly regarding your status.\n\nBest,\n\nHarbor Quill Capital Recruiting"
+  },
+  "expected": {
+    "isJobRelated": true,
+    "status": "APPLIED",
+    "company": "Harbor Quill Capital",
+    "role": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "not-job-05",
+  "synthetic": true,
+  "notes": "Shop email with 'offer' and 'next steps' wording; nothing to do with a job (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Plantora Shop <orders@plantora-shop.example>",
+    "subject": "Your order has shipped - special offer inside",
+    "receivedAt": "2026-11-13T18:00:00Z",
+    "body": "Hi Daniel,\n\nYour order #48213907 has shipped and will arrive in 2-3 days.\n\nNext steps: track your parcel here https://plantora-shop.example/redacted\n\nSpecial offer: take 20% off your next order with code GREEN20 until 30 November. This offer cannot be combined with other discounts.\n\nThanks for shopping with us,\nPlantora Shop"
+  },
+  "expected": {
+    "isJobRelated": false,
+    "status": null,
+    "company": null,
+    "role": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "not-job-06",
+  "synthetic": true,
+  "notes": "Receipt for a non-job application (course) containing rejection-like wording ('we can't reach out to every applicant') (synthetic: written for this test set, not a real email)",
+  "email": {
+    "from": "Learnwell Academy <admissions@learnwell-academy.example>",
+    "subject": "Thank you for applying to the Learnwell scholarship",
+    "receivedAt": "2026-11-15T12:00:00Z",
+    "body": "Hi Daniel,\n\nThank you for applying to the Learnwell Academy scholarship programme. We received your application.\n\nWe are not able to reach out to every applicant, so we will only contact those selected for the next stage. In the meantime you can keep using the free lessons.\n\nLearnwell Academy Admissions"
+  },
+  "expected": {
+    "isJobRelated": false,
+    "status": null,
+    "company": null,
+    "role": null
+  }
+}
