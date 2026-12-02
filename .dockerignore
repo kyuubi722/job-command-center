@@ -1,0 +1,12 @@
+# Keep secrets, local builds and private data out of the image
+.env*
+!.env.example
+node_modules
+.next
+.git
+.claude
+fixtures
+eval-results
+coverage
+*.tsbuildinfo
+src/generated/prisma

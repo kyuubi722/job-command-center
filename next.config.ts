@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Self-contained build in .next/standalone, used by the Dockerfile.
+  output: "standalone",
   experimental: {
     agentFeedback: true,
   },
