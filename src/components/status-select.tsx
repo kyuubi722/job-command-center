@@ -95,7 +95,7 @@ export function StatusSelect({ id, status }: { id: string; status: ApplicationSt
             </svg>
           </button>
           {open && (
-            <div aria-label="Close application as" className="absolute top-16 right-0 z-10 w-52 rounded-card border border-line bg-surface p-1 shadow-menu">
+            <div aria-label="Close application as" className="absolute top-16 left-0 z-10 w-52 max-w-[calc(100vw-2.5rem)] rounded-card border border-line bg-surface p-1 shadow-menu">
               {CLOSED.map((s) => (
                 <button
                   key={s}
