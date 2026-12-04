@@ -5,12 +5,14 @@ import { isClassifierConfigured } from "@/lib/classify";
 import { SyncPill } from "@/components/sync-pill";
 import { loadSenderRules } from "@/lib/sender-rules-store";
 import { AccountMenu } from "@/components/account-menu";
+import { NavLinks } from "@/components/shell/nav-links";
 
 async function signOutAction() {
   "use server";
   await signOut({ redirectTo: "/signin" });
 }
 
+/** App shell: sidebar on desktop, compact top bar plus bottom tab bar on phone. The sync pill must mount once (it owns the sync event). */
 export async function Header() {
   const session = await auth();
   const user = session?.user;
@@ -21,12 +23,18 @@ export async function Header() {
   });
   const senderRules = await loadSenderRules(user.id);
   return (
-    <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-4 px-4 py-3.5 sm:px-8">
-        <Link href="/" className="rounded font-display text-xl font-semibold tracking-tight">
-          Job Command Center
+    <>
+      <header className="flex items-center gap-3 border-b border-line bg-canvas px-4 py-2.5 md:sticky md:top-0 md:h-screen md:w-62 md:flex-none md:flex-col md:items-stretch md:gap-1 md:border-r md:border-b-0 md:px-4 md:py-6">
+        <Link href="/" className="flex items-center gap-2.5 rounded-control font-display text-[17px] font-bold tracking-tight md:px-3 md:pb-6">
+          <span aria-hidden className="inline-flex size-[22px] items-center justify-center rounded-md bg-accent text-accent-on">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
+          Command Center
         </Link>
-        <div className="ml-auto flex items-center gap-4">
+        <NavLinks variant="side" />
+        <div className="ml-auto flex min-w-0 items-center gap-2 md:mt-auto md:ml-0 md:flex-col md:items-stretch md:gap-2 md:border-t md:border-line md:pt-3">
           <SyncPill
             lastSyncedAt={sync?.lastSyncedAt?.toISOString() ?? null}
             lastError={sync?.lastError ?? null}
@@ -34,7 +42,8 @@ export async function Header() {
           />
           <AccountMenu email={user.email ?? ""} signOutAction={signOutAction} senderRules={senderRules} />
         </div>
-      </div>
-    </header>
+      </header>
+      <NavLinks variant="tabs" />
+    </>
   );
 }

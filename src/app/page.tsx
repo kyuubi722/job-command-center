@@ -3,17 +3,15 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { isClassifierConfigured } from "@/lib/classify";
 import { countUnclassified, daysSince, listApplicationsByStatus } from "@/lib/applications";
-import { Board, type CardData } from "@/components/board";
-import { AddApplication } from "@/components/add-application";
+import { TodayView, type CardData } from "@/components/today/today-view";
 import { EmptyState } from "@/components/empty-state";
 import { Drawer } from "@/components/drawer";
 import { ApplicationDetail } from "@/components/application-detail";
 import { STATUS_ORDER, summarize } from "@/components/status";
 
-// The Board/Table toggle from the mockup is intentionally absent: there is no table view yet.
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-6 sm:px-8">
+    <main className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-8 px-5 pt-8 pb-28 md:gap-10 md:px-[clamp(20px,4vw,56px)] md:pt-10 md:pb-16">
       <Suspense fallback={<p className="text-ink-3">Loading applications...</p>}>
         <Dashboard searchParams={searchParams} />
       </Suspense>
@@ -46,24 +44,26 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
   const total = cards.length;
   const { active, interviews, rate } = summarize(cards.map((c) => c.status));
 
+  const note =
+    unclassified > 0 && total > 0 ? (
+      <p className="inline-flex items-center gap-2 self-start rounded-full border border-warn-line bg-warn-bg px-3 py-1 text-[13px] font-medium text-warn-ink">
+        {unclassified} synced {unclassified === 1 ? "email" : "emails"} waiting to be classified
+        {!configured && " · Add an API key (Anthropic, Gemini or Groq) to .env to classify them"}
+      </p>
+    ) : null;
+  const dateLabel = new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const summary =
+    total === 0
+      ? "No applications yet"
+      : `${active} active · ${interviews} ${interviews === 1 ? "interview" : "interviews"} · ${rate} response`;
+
   return (
     <>
-      <div className="flex flex-wrap items-center gap-4">
-        <p className="min-w-56 flex-1 font-mono text-[13px] text-ink-2">
-          {total === 0
-            ? "No applications yet"
-            : `${active} active · ${interviews} ${interviews === 1 ? "interview" : "interviews"} · ${rate} response`}
-        </p>
-        {/* With an empty board the empty state carries this message instead, so it is said once. */}
-        {unclassified > 0 && total > 0 && (
-          <p className="inline-flex items-center gap-2 rounded-full border border-warn-line bg-warn-bg px-3 py-1 text-[13px] font-medium text-warn-ink">
-            {unclassified} synced {unclassified === 1 ? "email" : "emails"} waiting to be classified
-            {!configured && " · Add an API key (Anthropic, Gemini or Groq) to .env to classify them"}
-          </p>
-        )}
-        <AddApplication />
-      </div>
-      {total === 0 ? <EmptyState unclassified={unclassified} classifierConfigured={configured} /> : <Board cards={cards} />}
+      {total === 0 ? (
+        <EmptyState unclassified={unclassified} classifierConfigured={configured} />
+      ) : (
+        <TodayView cards={cards} dateLabel={dateLabel} unclassifiedNote={note} summary={summary} />
+      )}
       {openId && (
         <Drawer key={openId}>
           <Suspense fallback={<p className="p-6 text-ink-3">Loading...</p>}>
