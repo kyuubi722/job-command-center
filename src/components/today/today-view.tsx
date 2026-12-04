@@ -7,7 +7,6 @@ import { moveApplication } from "@/app/actions";
 import { AddApplication } from "@/components/add-application";
 import { useSyncPhase } from "@/components/sync-pill";
 import {
-  CLOSED_STATUSES,
   FOLLOW_UP_AFTER_DAYS,
   PROGRESS_STEPS,
   STATUS_LABEL,
@@ -33,10 +32,12 @@ const FILTERS: { key: Filter; label: string; dot: string }[] = [
   { key: "SCREENING", label: "Screening", dot: "bg-status-screening" },
   { key: "INTERVIEW", label: "Interview", dot: "bg-status-interview" },
   { key: "OFFER", label: "Offer", dot: "bg-status-offer" },
+  { key: "TALENT_NETWORK", label: "Talent network", dot: "bg-status-talent-network" },
   { key: "Closed", label: "Closed", dot: "bg-status-rejected" },
 ];
-const isClosed = (s: ApplicationStatus) => CLOSED_STATUSES.includes(s);
-const matches = (f: Filter, s: ApplicationStatus) => (f === "Active" ? !isClosed(s) : f === "Closed" ? isClosed(s) : s === f);
+const isClosed = (s: ApplicationStatus) => s === "REJECTED" || s === "GHOSTED";
+const matches = (f: Filter, s: ApplicationStatus) =>
+  f === "Active" ? s !== "TALENT_NETWORK" && !isClosed(s) : f === "Closed" ? isClosed(s) : s === f;
 
 const btn =
   "inline-flex h-9 items-center rounded-control border border-line-strong px-3.5 text-[13px] font-medium whitespace-nowrap hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent";
