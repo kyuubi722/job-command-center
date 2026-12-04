@@ -84,17 +84,17 @@ export default function SignInPage({ searchParams }: { searchParams: SearchParam
           <div className="flex flex-col gap-2.5">
             <h3 className="font-mono text-[11px] font-medium tracking-wider text-ok-light uppercase">We read</h3>
             <ul className="flex flex-col gap-2.5 leading-snug">
-              <li className="flex gap-2.5"><Tick />Job-related emails only</li>
+              <li className="flex gap-2.5"><Tick />Gmail, read-only, searched for job-application emails</li>
             </ul>
           </div>
           <div className="h-px bg-line" />
           <div className="flex flex-col gap-2.5">
             <h3 className="font-mono text-[11px] font-medium tracking-wider text-danger uppercase">We never</h3>
             <ul className="flex flex-col gap-2.5 leading-snug">
-              <li className="flex gap-2.5"><Cross />Send or change email</li>
+              <li className="flex gap-2.5"><Cross />Send, delete or change email</li>
             </ul>
           </div>
-          <p className="text-[13px] leading-normal text-ink-2">We only read job-related emails. Nothing is sent or changed.</p>
+          <p className="text-[13px] leading-normal text-ink-2">Google grants read-only Gmail access. The app only searches for application emails and never sends or changes anything.</p>
         </section>
       </main>
     </div>
