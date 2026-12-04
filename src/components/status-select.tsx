@@ -82,7 +82,6 @@ export function StatusSelect({ id, status }: { id: string; status: ApplicationSt
           <button
             ref={trigger}
             type="button"
-            aria-haspopup="menu"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
             className={`inline-flex h-14 cursor-pointer items-center gap-2 rounded-card border px-4 text-[13px] font-semibold ${
@@ -96,12 +95,11 @@ export function StatusSelect({ id, status }: { id: string; status: ApplicationSt
             </svg>
           </button>
           {open && (
-            <div role="menu" aria-label="Close application as" className="absolute top-16 right-0 z-10 w-52 rounded-card border border-line bg-surface p-1 shadow-menu">
+            <div aria-label="Close application as" className="absolute top-16 right-0 z-10 w-52 rounded-card border border-line bg-surface p-1 shadow-menu">
               {CLOSED.map((s) => (
                 <button
                   key={s}
                   type="button"
-                  role="menuitem"
                   onClick={() => change(s)}
                   className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-control px-3 text-left text-sm text-ink hover:bg-sunken"
                 >
@@ -110,7 +108,7 @@ export function StatusSelect({ id, status }: { id: string; status: ApplicationSt
                 </button>
               ))}
               {/* Skeleton: there is no "Withdrew" status yet. */}
-              <button type="button" role="menuitem" aria-disabled="true" disabled className="flex h-10 w-full cursor-not-allowed items-center gap-2 rounded-control px-3 text-left text-sm text-ink-3">
+              <button type="button" aria-disabled="true" disabled className="flex h-10 w-full cursor-not-allowed items-center gap-2 rounded-control px-3 text-left text-sm text-ink-3">
                 <span className="size-2 rounded-full bg-line-strong" aria-hidden />
                 Withdrew
               </button>

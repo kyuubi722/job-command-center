@@ -70,6 +70,7 @@ export async function ApplicationDetail({
           <section aria-labelledby="tl-h">
             <h2 id="tl-h" className="mb-3.5 font-display text-[15px] font-semibold text-ink-2">Timeline</h2>
             <div className="mb-6">
+              <h3 className="sr-only">Notes</h3>
               <NotesForm id={app.id} notes={app.notes ?? ""} />
             </div>
             {app.emailEvents.length === 0 ? (
@@ -104,24 +105,26 @@ export async function ApplicationDetail({
             )}
           </section>
         </div>
-        <aside aria-label="Application facts" className="grid grid-cols-2 gap-4 rounded-card border border-line bg-surface p-5 @3xl:w-72 @3xl:flex-none">
-          <div>
-            <div className="label mb-1">Applied</div>
-            <div className="font-mono">{app.appliedAt ? fmt.format(app.appliedAt) : "Not set"}</div>
-          </div>
-          <div>
-            <div className="label mb-1">Days in process</div>
-            <div className="font-mono">{daysInProcess}</div>
-          </div>
-          <div>
-            <div className="label mb-1">Last activity</div>
-            <div className="font-mono">{app.lastEventAt ? fmt.format(app.lastEventAt) : "No emails yet"}</div>
-          </div>
-          {/* Skeleton: contacts are not tracked yet. */}
-          <div>
-            <div className="label mb-1">Contact</div>
-            <div className="text-ink-3">Not tracked yet</div>
-          </div>
+        <aside aria-label="Application facts" className="@3xl:w-72 @3xl:flex-none">
+          <dl className="grid grid-cols-2 gap-4 rounded-card border border-line bg-surface p-5">
+            <div>
+              <dt className="label mb-1">Applied</dt>
+              <dd className="m-0 font-mono">{app.appliedAt ? fmt.format(app.appliedAt) : "Not set"}</dd>
+            </div>
+            <div>
+              <dt className="label mb-1">Days in process</dt>
+              <dd className="m-0 font-mono">{daysInProcess}</dd>
+            </div>
+            <div>
+              <dt className="label mb-1">Last activity</dt>
+              <dd className="m-0 font-mono">{app.lastEventAt ? fmt.format(app.lastEventAt) : "No emails yet"}</dd>
+            </div>
+            {/* Skeleton: contacts are not tracked yet. */}
+            <div>
+              <dt className="label mb-1">Contact</dt>
+              <dd className="m-0 text-ink-3">Not tracked yet</dd>
+            </div>
+          </dl>
         </aside>
       </div>
     </div>

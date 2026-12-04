@@ -15,7 +15,7 @@ export default function ReviewPage() {
         <button type="button" disabled className="btn-primary h-11 px-4">Approve all sure matches</button>
       </header>
 
-      <section role="status" className="flex flex-col items-center gap-3 rounded-card border border-line bg-surface px-6 py-10 text-center">
+      <section className="flex flex-col items-center gap-3 rounded-card border border-line bg-surface px-6 py-10 text-center">
         <h2 className="font-display text-xl font-semibold">All caught up</h2>
         <p className="max-w-sm text-ink-2">Suggested changes from your inbox will appear here once review is available.</p>
       </section>
