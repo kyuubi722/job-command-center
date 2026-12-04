@@ -161,7 +161,7 @@ export function TodayView({
         )}
         {/* Skeleton: completed moves are not tracked yet. */}
         <details className="rounded-card border border-line px-5 opacity-60">
-          <summary className="flex h-12 cursor-not-allowed items-center font-medium text-ink-2" onClick={(e) => e.preventDefault()}>
+          <summary aria-disabled="true" className="flex h-12 cursor-not-allowed items-center font-medium text-ink-2" onClick={(e) => e.preventDefault()}>
             Done today
           </summary>
         </details>
@@ -210,9 +210,12 @@ export function TodayView({
                 return (
                   <tr key={c.id} className={`hover:bg-hover ${i ? "border-t border-line" : ""}`}>
                     <td className="max-w-0 min-w-52 px-5 py-3.5">
-                      <Link href={`/applications/${c.id}`} className="block rounded-chip">
+                      <Link href={`/?app=${c.id}`} scroll={false} className="block rounded-chip">
                         <span className="flex items-center gap-2">
                           <span className="font-semibold">{c.company}</span>
+                          {needsFollowUp(c.status, c.daysSince) && (
+                            <span className="rounded-chip bg-warn-bg px-2 py-px text-xs font-medium text-warn-ink">Follow up</span>
+                          )}
                           {c.manual && (
                             <span className="rounded-[5px] border border-line-strong px-1.5 text-[11px] text-ink-2" title="Status set by hand">
                               Manual
