@@ -19,22 +19,42 @@ async function SignInError({ searchParams }: { searchParams: SearchParams }) {
       </svg>
       <span>
         {error === "AccessDenied"
-          ? "This Google account isn't allowed. Try a different account."
+          ? "This Google account isn't on the access list. Sign in with the account you were invited with."
           : "Sign-in failed. Please try again."}
       </span>
     </div>
   );
 }
 
+function Tick() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5 flex-none text-ok-light">
+      <path d="M5 12l5 5 9-10" />
+    </svg>
+  );
+}
+
+function Cross() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden className="mt-0.5 flex-none text-danger">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
 export default function SignInPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="flex min-h-screen flex-1 items-center justify-center bg-sunken p-8">
-      <div className="flex w-full max-w-[400px] flex-col gap-4">
-        <main className="flex flex-col items-center gap-3 rounded-card border border-line bg-surface px-8 py-10 text-center shadow-panel">
-          <h1 className="font-display text-[28px] font-semibold tracking-tight">Job Command Center</h1>
-          <p className="mb-4 leading-normal text-ink-3">Track every application, straight from your inbox.</p>
+    <div className="flex min-h-screen flex-1 items-center justify-center bg-canvas px-5 py-12">
+      <main className="flex w-full max-w-5xl flex-wrap items-center gap-12">
+        <div className="flex min-w-0 flex-1 basis-96 flex-col items-start gap-5">
+          <p className="font-display text-[17px] font-bold">Job Command Center</p>
+          <h1 className="font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl">
+            Your job search, sorted from your inbox.
+          </h1>
+          <p className="max-w-md text-base leading-relaxed text-ink-2">
+            Track every application, straight from your inbox.
+          </p>
           <form
-            className="w-full"
             action={async () => {
               "use server";
               await signIn("google", { redirectTo: "/" });
@@ -42,7 +62,7 @@ export default function SignInPage({ searchParams }: { searchParams: SearchParam
           >
             <button
               type="submit"
-              className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-control border border-line-strong bg-surface font-medium hover:bg-sunken"
+              className="flex h-12 cursor-pointer items-center justify-center gap-3 rounded-control bg-ink px-5 font-semibold text-canvas hover:opacity-90"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
                 <path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8z" />
@@ -53,12 +73,30 @@ export default function SignInPage({ searchParams }: { searchParams: SearchParam
               Continue with Google
             </button>
           </form>
-          <p className="mt-2 text-xs text-ink-3">We only read job-related emails. Nothing is sent or changed.</p>
-        </main>
-        <Suspense fallback={null}>
-          <SignInError searchParams={searchParams} />
-        </Suspense>
-      </div>
+          <div className="w-full max-w-md">
+            <Suspense fallback={null}>
+              <SignInError searchParams={searchParams} />
+            </Suspense>
+          </div>
+        </div>
+        <section aria-labelledby="perm-h" className="flex min-w-0 flex-1 basis-80 flex-col gap-5 rounded-card border border-line bg-surface p-7">
+          <h2 id="perm-h" className="font-display text-lg font-semibold">What Gmail access means</h2>
+          <div className="flex flex-col gap-2.5">
+            <h3 className="font-mono text-[11px] font-medium tracking-wider text-ok-light uppercase">We read</h3>
+            <ul className="flex flex-col gap-2.5 leading-snug">
+              <li className="flex gap-2.5"><Tick />Job-related emails only</li>
+            </ul>
+          </div>
+          <div className="h-px bg-line" />
+          <div className="flex flex-col gap-2.5">
+            <h3 className="font-mono text-[11px] font-medium tracking-wider text-danger uppercase">We never</h3>
+            <ul className="flex flex-col gap-2.5 leading-snug">
+              <li className="flex gap-2.5"><Cross />Send or change email</li>
+            </ul>
+          </div>
+          <p className="text-[13px] leading-normal text-ink-2">We only read job-related emails. Nothing is sent or changed.</p>
+        </section>
+      </main>
     </div>
   );
 }
