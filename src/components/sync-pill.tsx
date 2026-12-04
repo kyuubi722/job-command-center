@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BATCH_SIZE, PAUSED_TEXT, classifyInBatches, type BatchResult } from "./classify-loop";
@@ -17,6 +17,21 @@ const SYNC_EVENT = "jcc:sync";
 /** Lets other components (the empty state) trigger the same sync as the header pill. */
 export function requestSync() {
   window.dispatchEvent(new Event(SYNC_EVENT));
+}
+
+/** Phase broadcast so the page can show the first-sync / expired-access states without a second sync owner. */
+export type SyncPhaseKind = Phase["kind"];
+const PHASE_EVENT = "jcc:phase";
+let currentPhase: SyncPhaseKind = "idle";
+export function useSyncPhase(): SyncPhaseKind {
+  return useSyncExternalStore(
+    (cb) => {
+      window.addEventListener(PHASE_EVENT, cb);
+      return () => window.removeEventListener(PHASE_EVENT, cb);
+    },
+    () => currentPhase,
+    () => "idle",
+  );
 }
 
 function relative(from: number, now: number): string {
@@ -59,6 +74,11 @@ export function SyncPill({
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+    currentPhase = phase.kind;
+    window.dispatchEvent(new Event(PHASE_EVENT));
+  }, [phase.kind]);
 
   useEffect(() => {
     if (!toast) return;
@@ -128,83 +148,83 @@ export function SyncPill({
     return () => window.removeEventListener(SYNC_EVENT, sync);
   }, [sync]);
 
-  const pill =
-    "inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium whitespace-nowrap";
   const synced = lastSyncedAt ? Date.parse(lastSyncedAt) : null;
+  const line = "flex min-w-0 items-center gap-2 text-xs";
+  const action =
+    "inline-flex h-9 flex-none cursor-pointer items-center justify-center rounded-control border px-2.5 text-xs font-medium";
 
   return (
     <>
-      {phase.kind === "reauth" && (
-        <Link href="/signin" className={`${pill} border-warn-line bg-warn-bg text-warn-ink`}>
-          <svg width="14" height="14" {...iconProps}>
-            <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-          </svg>
-          Reconnect Google
-        </Link>
-      )}
-      {phase.kind === "error" && (
-        <span className="group relative inline-flex">
-          <button
-            type="button"
-            onClick={sync}
-            aria-describedby="sync-error"
-            className={`${pill} cursor-pointer border-danger-line bg-danger-bg text-danger-ink`}
-          >
-            <svg width="14" height="14" {...iconProps}>
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 8v5M12 16.5v.01" />
-            </svg>
-            Sync failed · Retry
-          </button>
-          <span
-            id="sync-error"
-            role="tooltip"
-            className="pointer-events-none absolute right-0 top-11 z-30 hidden w-60 rounded-control bg-toast px-2.5 py-2 text-xs leading-snug font-normal whitespace-normal text-white group-focus-within:block group-hover:block"
-          >
-            {phase.text}
-          </span>
-        </span>
-      )}
-      {(phase.kind === "idle" || phase.kind === "syncing" || phase.kind === "paused") && (
-        <span className={`${pill} border-line bg-surface pr-1.5 font-normal text-ink-2`}>
-          {phase.kind === "syncing" ? (
-            <>
-              <svg
-                width="15"
-                height="15"
-                {...iconProps}
-                strokeWidth={2.4}
-                className="text-accent"
-                style={{ animation: "spin 1s linear infinite" }}
-              >
-                <path d="M12 3a9 9 0 1 0 9 9" />
-              </svg>
-              <span className="pr-1.5">{phase.label ?? "Syncing…"}</span>
-            </>
-          ) : (
-            <>
-              <span className="size-1.5 rounded-full bg-ok" aria-hidden />
-              <span suppressHydrationWarning>
-                {phase.kind === "paused" ? PAUSED_TEXT : synced ? `Synced ${relative(synced, now)}` : "Not synced yet"}
+      <div className="flex min-w-0 items-center gap-2">
+        {phase.kind === "reauth" && (
+          <>
+            <span className={`${line} text-warn-ink`}>
+              <span className="size-1.5 flex-none rounded-full bg-warn-ink" aria-hidden />
+              <span className="truncate">Gmail access expired</span>
+            </span>
+            <Link href="/signin" className={`${action} border-warn-ink text-warn-ink`}>
+              Reconnect
+            </Link>
+          </>
+        )}
+        {phase.kind === "error" && (
+          <>
+            <span className="group relative min-w-0">
+              <span className={`${line} text-danger`} aria-describedby="sync-error" tabIndex={0}>
+                <span className="size-1.5 flex-none rounded-full bg-danger" aria-hidden />
+                <span className="truncate">Sync failed</span>
               </span>
+              <span
+                id="sync-error"
+                role="tooltip"
+                className="pointer-events-none absolute top-8 right-0 z-30 hidden w-60 rounded-control border border-line-strong bg-toast px-2.5 py-2 text-xs leading-snug whitespace-normal text-ink group-focus-within:block group-hover:block md:right-auto md:bottom-8 md:left-0 md:top-auto"
+              >
+                {phase.text}
+              </span>
+            </span>
+            <button type="button" onClick={sync} className={`${action} border-danger text-danger`}>
+              Retry
+            </button>
+          </>
+        )}
+        {(phase.kind === "idle" || phase.kind === "syncing" || phase.kind === "paused") && (
+          <>
+            <span role="status" className={`${line} text-ink-2`}>
+              {phase.kind === "syncing" ? (
+                <>
+                  <svg width="14" height="14" {...iconProps} strokeWidth={2.4} className="flex-none text-info" style={{ animation: "spin 1s linear infinite" }}>
+                    <path d="M12 3a9 9 0 1 0 9 9" />
+                  </svg>
+                  <span className="truncate">{phase.label ?? "Syncing…"}</span>
+                </>
+              ) : (
+                <>
+                  <span className="size-1.5 flex-none rounded-full bg-ok" aria-hidden />
+                  <span className="truncate" suppressHydrationWarning>
+                    {phase.kind === "paused" ? PAUSED_TEXT : synced ? `Synced ${relative(synced, now)}` : "Not synced yet"}
+                  </span>
+                </>
+              )}
+            </span>
+            {phase.kind !== "syncing" && (
               <button
                 type="button"
                 aria-label="Sync now"
                 onClick={sync}
-                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-sunken"
+                className="ml-auto inline-flex size-9 flex-none cursor-pointer items-center justify-center rounded-control border border-line-strong text-ink hover:bg-sunken"
               >
-                <svg width="15" height="15" {...iconProps}>
+                <svg width="16" height="16" {...iconProps}>
                   <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
                   <path d="M21 3v5h-5" />
                 </svg>
               </button>
-            </>
-          )}
-        </span>
-      )}
+            )}
+          </>
+        )}
+      </div>
       <div role="status" aria-live="polite" className="contents">
         {toast && (
-          <div className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-2.5 rounded-card bg-toast px-4 py-3 text-white shadow-toast sm:right-8 sm:bottom-8">
+          <div className="fixed bottom-20 left-1/2 z-50 inline-flex -translate-x-1/2 items-center gap-2.5 rounded-card border border-line-strong bg-toast px-4 py-3 text-ink shadow-toast md:bottom-8">
             <svg width="16" height="16" {...iconProps} strokeWidth={2.4} className="text-ok-light">
               <path d="M5 12l5 5 9-10" />
             </svg>

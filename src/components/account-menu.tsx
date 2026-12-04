@@ -39,7 +39,7 @@ export function AccountMenu({
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative flex-none md:flex-auto">
       <button
         ref={trigger}
         type="button"
@@ -47,15 +47,18 @@ export function AccountMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="size-9 cursor-pointer rounded-full bg-avatar-bg text-[13px] font-semibold text-avatar-ink"
+        className="flex h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-control px-1 text-left hover:bg-hover md:px-2"
       >
-        {initials}
+        <span aria-hidden className="inline-flex size-8 flex-none items-center justify-center rounded-full bg-avatar-bg text-xs font-semibold text-avatar-ink">
+          {initials}
+        </span>
+        <span className="hidden min-w-0 truncate font-medium md:block">{email}</span>
       </button>
       {open && (
         <div
           role="menu"
           aria-label="Account"
-          className="absolute right-0 top-11 z-30 w-64 rounded-card border border-line bg-surface p-1 shadow-menu"
+          className="absolute top-12 right-0 z-30 w-64 md:top-auto md:right-auto md:bottom-12 md:left-0 rounded-card border border-line bg-surface p-1 shadow-menu"
         >
           <p className="truncate px-2.5 py-2 text-[13px] text-ink-2" title={email}>
             {email}

@@ -55,3 +55,18 @@ export function summarize(statuses: ApplicationStatus[]) {
 export function ageLabel(days: number): string {
   return days === 0 ? "today" : `${days}d`;
 }
+
+export const STATUS_TEXT: Record<ApplicationStatus, string> = {
+  APPLIED: "text-status-applied",
+  SCREENING: "text-status-screening",
+  INTERVIEW: "text-status-interview",
+  OFFER: "text-status-offer",
+  REJECTED: "text-status-rejected",
+  GHOSTED: "text-status-ghosted",
+  TALENT_NETWORK: "text-status-talent-network",
+};
+
+/** Filled segments of the 4-step progress bar; closed stages (and talent networks) fill none. */
+export const PROGRESS_STEPS: Partial<Record<ApplicationStatus, number>> = { APPLIED: 1, SCREENING: 2, INTERVIEW: 3, OFFER: 4 };
+
+export const CLOSED_STATUSES: ApplicationStatus[] = ["REJECTED", "GHOSTED", "TALENT_NETWORK"];
